@@ -12,6 +12,7 @@ import PushDeliveryManager from "./PushDeliveryManager";
 import GenerationManager from "./GenerationManager";
 import AiUsageManager from "./AiUsageManager";
 import PlatformApiManager from "./PlatformApiManager";
+import OverviewDashboard from "./OverviewDashboard";
 import FrenchConcoursStudio from "./FrenchConcoursStudio";
 import CapsuleEditor, { renderPreview, type CapsuleEditorDraft } from "./CapsuleEditor";
 import LevelsManager from "./LevelsManager";
@@ -115,7 +116,6 @@ export default function App() {
   const [cards, setCards] = useState<Card[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [searchText, setSearchText] = useState("");
-  const [counts, setCounts] = useState({ subjects: 0, chapters: 0, capsules: 0, cards: 0, students: 0 });
   const [entry, setEntry] = useState<EntrySpec | null>(null);
   const [pendingReports, setPendingReports] = useState(0);
   const [capsuleEditor, setCapsuleEditor] = useState<{ capsule: Capsule | null } | null>(null);
@@ -228,18 +228,6 @@ export default function App() {
     setFreeItems((data ?? []) as FreeExercise[]);
   }, []);
 
-  const refreshCounts = useCallback(async () => {
-    const [s, c, ca, cr, st] = await Promise.all([
-      supabase.from("subjects").select("id", { count: "exact", head: true }),
-      supabase.from("chapters").select("id", { count: "exact", head: true }),
-      supabase.from("capsules").select("id", { count: "exact", head: true }),
-      supabase.from("cards").select("id", { count: "exact", head: true }),
-      supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student")
-    ]);
-    const firstError = [s,c,ca,cr,st].find(x => x.error)?.error;
-    if (firstError) throw firstError;
-    setCounts({ subjects: s.count ?? 0, chapters: c.count ?? 0, capsules: ca.count ?? 0, cards: cr.count ?? 0, students: st.count ?? 0 });
-  }, []);
 
   const reloadAll = useCallback(async () => {
     setBusy(true);
@@ -247,11 +235,10 @@ export default function App() {
       await loadLevels();
       await loadBanners();
       await loadFree();
-      await refreshCounts();
       setNotice("Synchronisation terminée avec Supabase.");
     } catch (e) { setNotice(`Synchronisation impossible : ${errorText(e)}`); }
     finally { setBusy(false); }
-  }, [loadLevels, loadBanners, loadFree, refreshCounts]);
+  }, [loadLevels, loadBanners, loadFree]);
 
   const authorize = useCallback(async (nextSession: Session | null) => {
     setChecking(true);
@@ -326,7 +313,7 @@ export default function App() {
 
   async function runAction(action: () => Promise<void>, success?: string) {
     setBusy(true); setNotice("");
-    try { await action(); if (success) setNotice(success); await refreshCounts(); }
+    try { await action(); if (success) setNotice(success); }
     catch (e) { setNotice(`Échec : ${errorText(e)}`); }
     finally { setBusy(false); }
   }
@@ -334,7 +321,7 @@ export default function App() {
   // Enregistrement depuis la page de saisie : renvoie le message d'erreur (la page reste ouverte) ou null.
   async function save(action: () => Promise<void>, success: string): Promise<string | null> {
     setBusy(true); setNotice("");
-    try { await action(); setNotice(success); await refreshCounts(); return null; }
+    try { await action(); setNotice(success); return null; }
     catch (e) { return errorText(e); }
     finally { setBusy(false); }
   }
@@ -532,7 +519,6 @@ export default function App() {
         if (error) throw error;
       }
       await loadLesson(chapterId);
-      await refreshCounts();
       setCapsuleEditor(null);
       setNotice(capsuleEditor?.capsule ? "Bloc pédagogique mis à jour." : "Bloc pédagogique créé.");
     } catch (e) {
@@ -731,13 +717,13 @@ export default function App() {
   );
 
   const nav = [
+    { id: "overview" as Section, label: "Vue générale", icon: LayoutDashboard },
     { id: "frenchstudio" as Section, label: "Studio français · Concours", icon: BookOpen },
     { id: "platformapi" as Section, label: "Platform API · Console", icon: Cloud },
     { id: "aiusage" as Section, label: "Consommation IA", icon: Activity },
     { id: "generation" as Section, label: "Génération IA", icon: Sparkles },
     { id: "pushes" as Section, label: "Notifications push", icon: Bell },
     { id: "errors" as Section, label: "Erreurs & journaux", icon: AlertCircle },
-    { id: "overview" as Section, label: "Vue générale", icon: LayoutDashboard },
     { id: "levels" as Section, label: "Classes & séries", icon: GraduationCap },
     { id: "courses" as Section, label: "Cours & leçons", icon: BookOpen },
     { id: "freeexercises" as Section, label: "Exercices libres", icon: Dumbbell },
@@ -777,23 +763,7 @@ export default function App() {
         {notice && <div className={`notice ${notice.startsWith("Échec")||notice.includes("impossible")?"notice-error":""}`}><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fermer"><X size={15}/></button></div>}
 
         <div className="content-wrap">
-          {section === "overview" && <section className="page">
-            <div className="welcome-row"><div><div className="eyebrow">CENTRE DE CONTRÔLE</div><h2>Bonjour, bienvenue dans KALYNO.</h2><p>Les données affichées proviennent directement de la base Supabase connectée à l’application élève.</p></div><div className="sync-pill"><span className="online-dot"/> Données en direct</div></div>
-            <div className="stat-grid">
-              <Stat icon={<GraduationCap/>} label="Élèves inscrits" value={counts.students} tone="blue" detail="Profils étudiants"/>
-              <Stat icon={<BookOpen/>} label="Disciplines" value={counts.subjects} tone="violet" detail="Toutes classes"/>
-              <Stat icon={<FileText/>} label="Leçons" value={counts.chapters} tone="green" detail="Brouillons et publiés"/>
-              <Stat icon={<ClipboardList/>} label="Blocs pédagogiques" value={counts.capsules} tone="amber" detail="Contenus de leçon"/>
-              <Stat icon={<CircleHelp/>} label="Cartes & exercices" value={counts.cards} tone="rose" detail="QCM, cartes, clozes"/>
-            </div>
-            <div className="section-heading"><div><h3>Accès rapides</h3><p>Gère les contenus réellement consommés par les élèves.</p></div></div>
-            <div className="quick-grid">
-              <button className="quick-card" onClick={()=>setSection("courses")}><div className="quick-icon blue"><BookOpen/></div><strong>Gérer les cours</strong><span>Disciplines, leçons, séances et exercices</span><b>Ouvrir <span>→</span></b></button>
-              <button className="quick-card" onClick={()=>setSection("freeexercises")}><div className="quick-icon green"><Dumbbell/></div><strong>Exercices libres</strong><span>Des exercices sans cours, pour le Dojo</span><b>Ouvrir <span>→</span></b></button>
-              <button className="quick-card" onClick={()=>setSection("banners")}><div className="quick-icon violet"><Sparkles/></div><strong>Mettre à la une</strong><span>Publier une bannière dans Explorer</span><b>Ouvrir <span>→</span></b></button>
-            </div>
-            <div className="info-banner"><div className="info-symbol"><Cloud size={21}/></div><div><strong>Une seule source de vérité</strong><p>Les cours et défis publiés ici sont lus par l’application Android via les politiques RLS de Supabase. Les brouillons restent réservés à l’administration.</p></div><ShieldCheck className="info-check" size={22}/></div>
-          </section>}
+          {section === "overview" && <OverviewDashboard onNavigate={setSection} />}
 
           {section === "frenchstudio" && <FrenchConcoursStudio />}
           {section === "platformapi" && <PlatformApiManager />}
@@ -977,9 +947,6 @@ export default function App() {
   );
 }
 
-function Stat({icon,label,value,tone,detail}:{icon:ReactNode;label:string;value:number;tone:string;detail:string}) {
-  return <article className="stat-card"><div className={`stat-icon ${tone}`}>{icon}</div><div className="stat-label">{label}</div><div className="stat-value">{value.toLocaleString("fr-FR")}</div><div className="stat-detail">{detail}</div></article>;
-}
 function Status({status}:{status:string}) {
   const published = status === "published";
   return <span className={`status-pill ${published?"published":"draft"}`}><span/>{published?"Publié":"Brouillon"}</span>;
