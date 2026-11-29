@@ -21,13 +21,23 @@ type Event = { id: string; stage: string | null; event_type: string; message: st
 type Link = { id: string; target_table: string; target_id: string; page_number: number | null; chunk_id: string | null };
 
 const BUCKET = "kalyno-documents";
-const ACCEPTED = new Set([
-  "application/pdf", "image/jpeg", "image/png", "image/webp",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "text/plain", "text/csv", "application/rtf", "text/rtf"
-]);
+const MIME_BY_EXTENSION: Record<string, string> = {
+  txt: "text/plain",
+  csv: "text/csv"
+};
+
+function normalizedFileType(file: File): string {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const expected = MIME_BY_EXTENSION[ext];
+  const reported = file.type.trim().toLowerCase();
+
+  if (expected && (!reported || reported === "application/octet-stream" ||
+      reported === "binary/octet-stream")) return expected;
+
+  return reported;
+}
+
+const ACCEPTED = new Set(Object.values(MIME_BY_EXTENSION));
 const STATUS_LABEL: Record<string, string> = {
   uploaded: "Importé", queued: "En attente", extracting: "Extraction",
   analyzing: "Analyse IA", validating: "Validation", published: "Publié", failed: "Échec"
@@ -133,7 +143,11 @@ export default function DocumentLibraryManager() {
   async function uploadDocument() {
     if (!file) { setNotice({ kind: "error", text: "Sélectionne un fichier avant l’import." }); return; }
     if (!targetLevelId) { setNotice({ kind: "error", text: "Aucune classe active n’est disponible." }); return; }
-    if (!ACCEPTED.has(file.type)) { setNotice({ kind: "error", text: "Format refusé. Utilise PDF, image, DOCX, PPTX, XLSX, TXT, CSV ou RTF." }); return; }
+    const mimeType = normalizedFileType(file);
+    if (!ACCEPTED.has(mimeType)) {
+      setNotice({ kind: "error", text: "Format non disponible actuellement. Utilise un fichier .txt ou .csv." });
+      return;
+    }
     if (file.size <= 0 || file.size > maxFileSize) { setNotice({ kind: "error", text: `La taille doit être comprise entre 1 octet et ${fmtSize(maxFileSize)}.` }); return; }
     setBusy(true); setNotice(null);
     let uploadedPath = "";
@@ -146,11 +160,11 @@ export default function DocumentLibraryManager() {
       const safeName = file.name.trim().replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-180) || "document";
       uploadedPath = `${authData.user.id}/${crypto.randomUUID()}-${safeName}`;
       const { error: storageError } = await supabase.storage.from(BUCKET).upload(uploadedPath, file, {
-        contentType: file.type, cacheControl: "3600", upsert: false
+        contentType: mimeType, cacheControl: "3600", upsert: false
       });
       if (storageError) throw storageError;
       const { data: inserted, error: insertError } = await supabase.from("source_documents").insert({
-        filename: file.name.slice(0, 255), storage_path: uploadedPath, mime_type: file.type,
+        filename: file.name.slice(0, 255), storage_path: uploadedPath, mime_type: mimeType,
         file_size: file.size, checksum, status: "uploaded", created_by: authData.user.id,
         target_level_id: targetLevelId
       }).select("id").single();
@@ -227,13 +241,13 @@ export default function DocumentLibraryManager() {
             </select>
           </label>
           <label className="dl-field dl-file-field">Fichier source
-            <input id="dl-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.pptx,.xlsx,.txt,.csv,.rtf" onChange={event => setFile(event.target.files?.[0] ?? null)} disabled={busy}/>
+            <input id="dl-file-input" type="file" accept=".txt,.csv,text/plain,text/csv" onChange={event => setFile(event.target.files?.[0] ?? null)} disabled={busy}/>
           </label>
           <button className="primary dl-upload-button" onClick={() => void uploadDocument()} disabled={busy || !file || !targetLevelId}>
             {busy ? <Loader2 className="dl-spin" size={16}/> : <UploadCloud size={16}/>} Importer
           </button>
         </div>
-        <div className="dl-help">Formats acceptés : PDF, JPG, PNG, WEBP, DOCX, PPTX, XLSX, TXT, CSV, RTF · Taille maximale : {fmtSize(maxFileSize)}.</div>
+        <div className="dl-help">Formats actuellement traités : TXT et CSV. Les autres formats seront activés après ajout de leurs extracteurs. · Taille maximale : {fmtSize(maxFileSize)}.</div>
         {file && <div className="dl-selected-file"><FileText size={16}/><strong>{file.name}</strong><span>{fmtSize(file.size)}</span></div>}
       </div>
 
