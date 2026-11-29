@@ -1,0 +1,321 @@
+From d3780e900880f4fc851ecfeed5ee41761ef01be2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 19:35:12 +0000
+Subject: [PATCH] feat(library): Edge Function kalyno-library (worker, auth
+ cron/admin, extraction TXT/CSV)
+
+---
+ supabase/functions/kalyno-library/index.ts    | 170 ++++++++++++++++++
+ supabase/functions/kalyno-library/pipeline.ts | 123 +++++++++++++
+ 2 files changed, 293 insertions(+)
+ create mode 100644 supabase/functions/kalyno-library/index.ts
+ create mode 100644 supabase/functions/kalyno-library/pipeline.ts
+
+diff --git a/supabase/functions/kalyno-library/index.ts b/supabase/functions/kalyno-library/index.ts
+new file mode 100644
+index 0000000..c2c6fb3
+--- /dev/null
++++ b/supabase/functions/kalyno-library/index.ts
+@@ -0,0 +1,170 @@
++import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
++import { NEXT_STAGE, PermanentError, runStage, STAGE_STATUS, type Stage } from "./pipeline.ts";
++
++const CORS = {
++  "Access-Control-Allow-Origin": "*",
++  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
++  "Access-Control-Allow-Methods": "POST, OPTIONS",
++};
++const TIME_BUDGET_MS = 90_000; // marge sous la limite d'exécution des Edge Functions
++const MAX_JOBS_PER_RUN = 20;
++const ALLOWED_MIMES = new Set([
++  "application/pdf", "image/jpeg", "image/png", "image/webp",
++  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
++  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
++  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
++  "text/plain", "text/csv", "application/rtf", "text/rtf",
++]);
++
++const json = (status: number, body: unknown) =>
++  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
++const fail = (status: number, code: string, message: string) => json(status, { ok: false, error: { code, message } });
++const short = (e: unknown, n = 400) => String((e as any)?.message ?? e).slice(0, n);
++const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
++
++Deno.serve(async (req) => {
++  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
++  if (req.method !== "POST") return fail(405, "method_not_allowed", "Méthode refusée.");
++  const url = Deno.env.get("SUPABASE_URL");
++  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
++  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
++  if (!url || !anonKey || !serviceKey) return fail(500, "server_not_configured", "Configuration serveur incomplète.");
++  const opts = { auth: { persistSession: false, autoRefreshToken: false } };
++  const anon = createClient(url, anonKey, opts);
++  const admin = createClient(url, serviceKey, opts);
++
++  // Authentification serveur : le rôle n'est jamais lu dans la requête, toujours en base.
++  const bearer = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
++  const cronSecret = (req.headers.get("x-kalyno-cron-secret") ?? "").trim();
++  let caller: "admin" | "cron";
++  let userId: string | null = null;
++  if (bearer) {
++    const { data, error } = await anon.auth.getUser(bearer);
++    if (error || !data?.user || data.user.is_anonymous) return fail(401, "unauthenticated", "Session invalide.");
++    const { data: profile } = await admin.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
++    if (profile?.role !== "admin") return fail(403, "admin_required", "Accès réservé aux administrateurs.");
++    caller = "admin"; userId = data.user.id;
++  } else if (cronSecret) {
++    const { data: valid, error } = await anon.rpc("is_valid_kalyno_cron_secret", { p_secret: cronSecret });
++    if (error || valid !== true) return fail(401, "unauthenticated", "Accès refusé.");
++    caller = "cron";
++  } else return fail(401, "unauthenticated", "Connexion requise.");
++
++  let body: any;
++  try { body = await req.json(); } catch { return fail(400, "invalid_json", "JSON invalide."); }
++  const action = body?.action;
++
++  if (action === "process") return await processJobs(admin);
++  if (caller !== "admin") return fail(403, "admin_required", "Action réservée aux administrateurs.");
++  if (action === "enqueue" || action === "retry") return await enqueue(admin, body, action === "retry", userId);
++  return fail(400, "unknown_action", "Action inconnue.");
++});
++
++async function logEvent(admin: any, documentId: string, jobId: string | null, stage: string | null, type: string, message: string | null, details: Record<string, unknown> = {}) {
++  const { error } = await admin.from("document_processing_events")
++    .insert({ document_id: documentId, job_id: jobId, stage, event_type: type, message, details });
++  if (error) console.error("event_log_failed", error.message);
++}
++
++async function settings(admin: any) {
++  const { data } = await admin.from("document_library_settings").select("*").eq("id", true).maybeSingle();
++  return { maxSize: Number(data?.max_file_size_bytes ?? 26214400), maxAttempts: Number(data?.max_job_attempts ?? 4) };
++}
++
++async function enqueue(admin: any, body: any, isRetry: boolean, userId: string | null) {
++  const id = String(body?.document_id ?? "");
++  if (!UUID.test(id)) return fail(400, "invalid_document", "Identifiant de document invalide.");
++  const { data: doc } = await admin.from("source_documents").select("*").eq("id", id).maybeSingle();
++  if (!doc) return fail(404, "not_found", "Document introuvable.");
++  if (isRetry ? doc.status !== "failed" : doc.status !== "uploaded") {
++    return fail(409, "invalid_state", `Statut « ${doc.status} » incompatible avec cette action.`);
++  }
++  const cfg = await settings(admin);
++  if (!ALLOWED_MIMES.has(doc.mime_type)) return fail(415, "unsupported_type", "Type de fichier non autorisé.");
++  if (Number(doc.file_size) > cfg.maxSize) return fail(413, "too_large", "Fichier trop volumineux.");
++  if (!doc.target_level_id) return fail(400, "target_level_required", "Choisis la classe cible avant le traitement.");
++  let stage: Stage = "extract";
++  if (isRetry) {
++    const { data: last } = await admin.from("document_processing_jobs").select("stage")
++      .eq("document_id", id).in("state", ["failed", "dead"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
++    if (last?.stage) stage = last.stage;
++  }
++  const { data: job, error } = await admin.from("document_processing_jobs")
++    .insert({ document_id: id, stage, max_attempts: cfg.maxAttempts }).select("id").single();
++  if (error) {
++    if (error.code === "23505") return fail(409, "already_queued", "Un traitement est déjà en attente pour ce document.");
++    return fail(500, "enqueue_failed", short(error));
++  }
++  await admin.from("source_documents").update({ status: "queued", progress: 0, processing_error: null }).eq("id", id);
++  await logEvent(admin, id, job.id, stage, isRetry ? "retry_requested" : "enqueued", null, { requested_by: userId });
++  return json(200, { ok: true, job_id: job.id, stage });
++}
++
++async function processJobs(admin: any) {
++  const deadline = Date.now() + TIME_BUDGET_MS;
++  const worker = `lib-${crypto.randomUUID().slice(0, 8)}`;
++  const results: unknown[] = [];
++  while (Date.now() < deadline && results.length < MAX_JOBS_PER_RUN) {
++    const { data, error } = await admin.rpc("claim_document_job", { p_worker: worker });
++    if (error) return fail(500, "claim_failed", short(error));
++    const job = Array.isArray(data) ? data[0] : data;
++    if (!job) break;
++    results.push(await handleJob(admin, job));
++  }
++  return json(200, { ok: true, processed: results.length, results });
++}
++
++async function handleJob(admin: any, job: any) {
++  const t0 = Date.now();
++  const stage = job.stage as Stage;
++  const { data: doc } = await admin.from("source_documents").select("*").eq("id", job.document_id).maybeSingle();
++  if (!doc) {
++    await admin.from("document_processing_jobs").update({ state: "failed", last_error: "Document introuvable", finished_at: new Date().toISOString(), locked_at: null, locked_by: null }).eq("id", job.id);
++    return { job_id: job.id, outcome: "document_missing" };
++  }
++  // Un seul traitement actif par document : si un autre job tourne, on remet celui-ci en file sans consommer de tentative.
++  const { count } = await admin.from("document_processing_jobs").select("id", { count: "exact", head: true })
++    .eq("document_id", doc.id).eq("state", "running").neq("id", job.id);
++  if (count) {
++    await admin.from("document_processing_jobs").update({
++      state: "queued", attempts: Math.max(0, job.attempts - 1), locked_at: null, locked_by: null,
++      next_attempt_at: new Date(Date.now() + 30_000).toISOString(),
++    }).eq("id", job.id);
++    return { job_id: job.id, outcome: "deferred_concurrent" };
++  }
++  await admin.from("source_documents").update({ status: STAGE_STATUS[stage] }).eq("id", doc.id);
++  await logEvent(admin, doc.id, job.id, stage, "stage_started", null, { attempt: job.attempts });
++  try {
++    const res = await runStage(admin, stage, doc);
++    const { error: jErr } = await admin.from("document_processing_jobs")
++      .update({ state: "succeeded", last_error: null, finished_at: new Date().toISOString(), locked_at: null, locked_by: null }).eq("id", job.id);
++    if (jErr) throw new Error(`job_update_failed: ${jErr.message}`);
++    const next = res.next ?? NEXT_STAGE[stage];
++    if (next) {
++      const { error: nErr } = await admin.from("document_processing_jobs").insert({ document_id: doc.id, stage: next, max_attempts: job.max_attempts });
++      if (nErr && nErr.code !== "23505") throw new Error(`next_job_failed: ${nErr.message}`);
++    }
++    await admin.from("source_documents").update({ progress: res.progress, processing_error: null }).eq("id", doc.id);
++    await logEvent(admin, doc.id, job.id, stage, "stage_succeeded", null, { ...res.details, duration_ms: Date.now() - t0 });
++    return { job_id: job.id, stage, outcome: "succeeded", next };
++  } catch (e) {
++    const msg = short(e);
++    const permanent = e instanceof PermanentError;
++    const exhausted = job.attempts >= job.max_attempts;
++    if (permanent || exhausted) {
++      await admin.from("document_processing_jobs").update({
++        state: permanent ? "failed" : "dead", last_error: msg, finished_at: new Date().toISOString(), locked_at: null, locked_by: null,
++      }).eq("id", job.id);
++      await admin.from("source_documents").update({ status: "failed", processing_error: msg }).eq("id", doc.id);
++      await logEvent(admin, doc.id, job.id, stage, permanent ? "stage_failed" : "job_dead", msg, { attempt: job.attempts, duration_ms: Date.now() - t0 });
++      return { job_id: job.id, stage, outcome: permanent ? "failed" : "dead" };
++    }
++    const delayMs = Math.min(15 * 60_000, 30_000 * 2 ** (job.attempts - 1));
++    await admin.from("document_processing_jobs").update({
++      state: "queued", last_error: msg, locked_at: null, locked_by: null, next_attempt_at: new Date(Date.now() + delayMs).toISOString(),
++    }).eq("id", job.id);
++    await admin.from("source_documents").update({ processing_error: `Nouvelle tentative prévue : ${msg}` }).eq("id", doc.id);
++    await logEvent(admin, doc.id, job.id, stage, "retry_scheduled", msg, { attempt: job.attempts, retry_in_ms: delayMs, duration_ms: Date.now() - t0 });
++    return { job_id: job.id, stage, outcome: "retry_scheduled" };
++  }
++}
+diff --git a/supabase/functions/kalyno-library/pipeline.ts b/supabase/functions/kalyno-library/pipeline.ts
+new file mode 100644
+index 0000000..f029942
+--- /dev/null
++++ b/supabase/functions/kalyno-library/pipeline.ts
+@@ -0,0 +1,123 @@
++// Étapes du pipeline documentaire KALYNO. Chaque étape est idempotente : relancée, elle remplace son propre résultat.
++export class PermanentError extends Error {}
++
++export type Stage = "extract" | "analyze" | "validate" | "publish";
++export type StageResult = { next: Stage | null; progress: number; details?: Record<string, unknown> };
++
++export const STAGE_STATUS: Record<Stage, string> = {
++  extract: "extracting", analyze: "analyzing", validate: "validating", publish: "validating",
++};
++export const NEXT_STAGE: Record<Stage, Stage | null> = {
++  extract: "analyze", analyze: "validate", validate: "publish", publish: null,
++};
++
++const PAGE_MAX = 3500;
++const CHUNK_MAX = 1200;
++const CSV_ROWS_PER_PAGE = 40;
++
++// Regroupe des morceaux de texte en blocs de taille bornée sans jamais perdre de caractères utiles.
++export function pack(parts: string[], max: number, join: string): string[] {
++  const out: string[] = [];
++  let cur = "";
++  for (let p of parts) {
++    p = p.trim();
++    if (!p) continue;
++    while (p.length > max) {
++      let cut = p.lastIndexOf(" ", max);
++      if (cut < max / 2) cut = max;
++      if (cur) { out.push(cur); cur = ""; }
++      out.push(p.slice(0, cut).trim());
++      p = p.slice(cut).trim();
++    }
++    if (!p) continue;
++    if (cur && cur.length + join.length + p.length > max) { out.push(cur); cur = p; }
++    else cur = cur ? cur + join + p : p;
++  }
++  if (cur) out.push(cur);
++  return out;
++}
++
++function formatOf(doc: any): "txt" | "csv" | null {
++  const name = String(doc.filename ?? "").toLowerCase();
++  if (doc.mime_type === "text/plain" || name.endsWith(".txt")) return "txt";
++  if (doc.mime_type === "text/csv" || name.endsWith(".csv")) return "csv";
++  return null;
++}
++
++async function insertBatches(admin: any, table: string, rows: any[], select?: string) {
++  const saved: any[] = [];
++  for (let i = 0; i < rows.length; i += 200) {
++    const q = admin.from(table).insert(rows.slice(i, i + 200));
++    const { data, error } = await (select ? q.select(select) : q);
++    if (error) throw new Error(`${table}_insert_failed: ${error.message}`.slice(0, 300));
++    if (select) saved.push(...(data ?? []));
++  }
++  return saved;
++}
++
++async function extract(admin: any, doc: any): Promise<StageResult> {
++  const fmt = formatOf(doc);
++  if (!fmt) {
++    throw new PermanentError(`Format non pris en charge par ce déploiement (${doc.mime_type}). Formats actifs : TXT, CSV.`);
++  }
++  const { data: blob, error: dlErr } = await admin.storage.from("kalyno-documents").download(doc.storage_path);
++  if (dlErr || !blob) throw new Error(`download_failed: ${dlErr?.message ?? "vide"}`.slice(0, 300));
++  const text = new TextDecoder("utf-8", { fatal: false }).decode(await blob.arrayBuffer())
++    .replace(/\u0000/g, "").replace(/\r\n?/g, "\n").trim();
++  if (text.length < 20) throw new PermanentError("Document vide ou illisible : moins de 20 caractères extraits.");
++  if ((text.match(/\uFFFD/g) ?? []).length > text.length * 0.02) {
++    throw new PermanentError("Encodage invalide : le fichier n'est pas de l'UTF-8 lisible (caractères corrompus).");
++  }
++
++  const pages: { content: string; chunks: string[] }[] = [];
++  if (fmt === "txt") {
++    for (const page of pack(text.split(/\n\s*\n/), PAGE_MAX, "\n\n")) {
++      pages.push({ content: page, chunks: pack(page.split(/\n\s*\n/), CHUNK_MAX, "\n\n") });
++    }
++  } else {
++    const lines = text.split("\n").filter((l) => l.trim());
++    const header = lines[0];
++    const rows = lines.slice(1);
++    if (!rows.length) throw new PermanentError("CSV sans ligne de données.");
++    for (let i = 0; i < rows.length; i += CSV_ROWS_PER_PAGE) {
++      const slice = rows.slice(i, i + CSV_ROWS_PER_PAGE);
++      pages.push({
++        content: [header, ...slice].join("\n"),
++        chunks: pack(slice, CHUNK_MAX - header.length - 1, "\n").map((c) => header + "\n" + c),
++      });
++    }
++  }
++  if (!pages.length) throw new PermanentError("Aucun contenu exploitable après découpage.");
++
++  // Remplace un éventuel résultat précédent (idempotence) ; les chunks suivent par cascade.
++  const { error: delErr } = await admin.from("document_pages").delete().eq("document_id", doc.id);
++  if (delErr) throw new Error(`reset_failed: ${delErr.message}`.slice(0, 300));
++  const savedPages = await insertBatches(admin, "document_pages",
++    pages.map((p, i) => ({ document_id: doc.id, page_number: i + 1, content: p.content, metadata: { format: fmt } })),
++    "id,page_number");
++  const idByPage = new Map<number, string>(savedPages.map((p: any) => [p.page_number, p.id]));
++  let position = 0;
++  const chunkRows = pages.flatMap((p, i) => p.chunks.map((content) => ({
++    document_id: doc.id, page_id: idByPage.get(i + 1), page_number: i + 1,
++    position: position++, content, metadata: { format: fmt },
++  })));
++  await insertBatches(admin, "document_chunks", chunkRows);
++
++  // Vérification : on ne déclare rien terminé sans relire ce qui a été enregistré.
++  const [{ count: pc }, { count: cc }] = await Promise.all([
++    admin.from("document_pages").select("id", { count: "exact", head: true }).eq("document_id", doc.id),
++    admin.from("document_chunks").select("id", { count: "exact", head: true }).eq("document_id", doc.id),
++  ]);
++  if (pc !== pages.length || cc !== chunkRows.length) {
++    throw new Error(`verification_failed: pages ${pc}/${pages.length}, chunks ${cc}/${chunkRows.length}`);
++  }
++  const { error: upErr } = await admin.from("source_documents")
++    .update({ page_count: pages.length, extracted_at: new Date().toISOString() }).eq("id", doc.id);
++  if (upErr) throw new Error(`doc_update_failed: ${upErr.message}`.slice(0, 300));
++  return { next: "analyze", progress: 40, details: { format: fmt, pages: pages.length, chunks: chunkRows.length, characters: text.length } };
++}
++
++export async function runStage(admin: any, stage: Stage, doc: any): Promise<StageResult> {
++  if (stage === "extract") return await extract(admin, doc);
++  throw new PermanentError(`L'étape « ${stage} » n'est pas encore déployée (analyse Gemini, contrôle qualité et publication arrivent aux étapes D et E).`);
++}
+-- 
+2.43.0
+
