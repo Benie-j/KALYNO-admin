@@ -23,7 +23,8 @@ type Link = { id: string; target_table: string; target_id: string; page_number: 
 const BUCKET = "kalyno-documents";
 const MIME_BY_EXTENSION: Record<string, string> = {
   txt: "text/plain",
-  csv: "text/csv"
+  csv: "text/csv",
+  pdf: "application/pdf"
 };
 
 function normalizedFileType(file: File): string {
@@ -145,7 +146,7 @@ export default function DocumentLibraryManager() {
     if (!targetLevelId) { setNotice({ kind: "error", text: "Aucune classe active n’est disponible." }); return; }
     const mimeType = normalizedFileType(file);
     if (!ACCEPTED.has(mimeType)) {
-      setNotice({ kind: "error", text: "Format non disponible actuellement. Utilise un fichier .txt ou .csv." });
+      setNotice({ kind: "error", text: "Format non disponible actuellement. Utilise un fichier .txt, .csv ou .pdf textuel." });
       return;
     }
     if (file.size <= 0 || file.size > maxFileSize) { setNotice({ kind: "error", text: `La taille doit être comprise entre 1 octet et ${fmtSize(maxFileSize)}.` }); return; }
@@ -241,13 +242,13 @@ export default function DocumentLibraryManager() {
             </select>
           </label>
           <label className="dl-field dl-file-field">Fichier source
-            <input id="dl-file-input" type="file" accept=".txt,.csv,text/plain,text/csv" onChange={event => setFile(event.target.files?.[0] ?? null)} disabled={busy}/>
+            <input id="dl-file-input" type="file" accept=".txt,.csv,.pdf,text/plain,text/csv,application/pdf" onChange={event => setFile(event.target.files?.[0] ?? null)} disabled={busy}/>
           </label>
           <button className="primary dl-upload-button" onClick={() => void uploadDocument()} disabled={busy || !file || !targetLevelId}>
             {busy ? <Loader2 className="dl-spin" size={16}/> : <UploadCloud size={16}/>} Importer
           </button>
         </div>
-        <div className="dl-help">Formats actuellement traités : TXT et CSV. Les autres formats seront activés après ajout de leurs extracteurs. · Taille maximale : {fmtSize(maxFileSize)}.</div>
+        <div className="dl-help">Formats actuellement traités : TXT, CSV et PDF textuels. Les PDF scannés nécessitent un OCR non disponible actuellement. · Taille maximale : {fmtSize(maxFileSize)}.</div>
         {file && <div className="dl-selected-file"><FileText size={16}/><strong>{file.name}</strong><span>{fmtSize(file.size)}</span></div>}
       </div>
 
