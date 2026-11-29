@@ -810,7 +810,7 @@ export default function App() {
           {section === "generation" && <GenerationManager onOpenLogs={() => setSection("errors")} />}
           {section === "pushes" && <PushDeliveryManager />}
           {section === "errors" && <GenerationErrorsManager />}
-          {section === "semantic" && <SemanticSettingsManager busy={busy} onNotice={setNotice}/>}
+          
 
           {section === "reports" && <section className="page">
             <div className="page-intro"><div><div className="eyebrow">QUALITÉ DU CONTENU</div><h2>Signalements des élèves</h2><p>Les erreurs signalées dans l’application arrivent ici, même celles envoyées hors ligne. Prends-les en charge, corrige le contenu, puis clôture.</p></div></div>
