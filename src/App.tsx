@@ -21,6 +21,7 @@ import MotivationManager from "./MotivationManager";
 import FaqManager from "./FaqManager";
 import SemanticSettingsManager from "./SemanticSettingsManager";
 import ReportsManager, { isWelcomeReport, type ReportSourceRef } from "./ReportsManager";
+import DocumentLibraryManager from "./DocumentLibraryManager";
 import { SlidersHorizontal } from "lucide-react";
 import FirstChallengeComposer from "./FirstChallengeComposer";
 import EntryPage, { type EntrySpec, type FieldDef, type Values } from "./EntryPage";
@@ -36,7 +37,7 @@ type Card = { id: string; chapter_id: string; capsule_id: string | null; kind: "
 type FreeExercise = { id: string; level_id: string | null; label: string | null; kind: "flashcard" | "qcm" | "cloze"; front: string; back: string | null; choices: string[] | null; correct_index: number | null; explanation: string | null; position: number; is_published: boolean };
 type Banner = { id: string; title: string; subtitle: string | null; button_label: string | null; chapter_id: string | null; level_id: string | null; position: number; is_active: boolean };
 
-type Section = "errors" | "pushes" | "generation" | "aiusage" | "platformapi" | "frenchstudio" | "overview" | "levels" | "courses" | "banners" | "motivation" | "themes" | "freeexercises" | "firstchallenge" | "semantic" | "reports" | "faq";
+type Section = "documents" | "errors" | "pushes" | "generation" | "aiusage" | "platformapi" | "frenchstudio" | "overview" | "levels" | "courses" | "banners" | "motivation" | "themes" | "freeexercises" | "firstchallenge" | "semantic" | "reports" | "faq";
 const SUBJECT_ICONS = ["backpack","graduation-cap","book-open","pen-line","calculator","flask-conical","globe","brain","layers","target","lightbulb","rocket","trophy","dumbbell"];
 // Champ facultatif rattaché à la leçon : affiché à l'élève dans un encart repliable en fin de leçon.
 const COMPLEMENT_FIELD: FieldDef = {
@@ -720,6 +721,7 @@ export default function App() {
     { id: "overview" as Section, label: "Vue générale", icon: LayoutDashboard },
     { id: "frenchstudio" as Section, label: "Studio français · Concours", icon: BookOpen },
     { id: "platformapi" as Section, label: "Platform API · Console", icon: Cloud },
+    { id: "documents" as Section, label: "Bibliothèque documentaire", icon: FileText },
     { id: "aiusage" as Section, label: "Consommation IA", icon: Activity },
     { id: "generation" as Section, label: "Génération IA", icon: Sparkles },
     { id: "pushes" as Section, label: "Notifications push", icon: Bell },
@@ -767,6 +769,7 @@ export default function App() {
 
           {section === "frenchstudio" && <FrenchConcoursStudio />}
           {section === "platformapi" && <PlatformApiManager />}
+          {section === "documents" && <DocumentLibraryManager />}
           {section === "aiusage" && <AiUsageManager />}
           {section === "generation" && <GenerationManager onOpenLogs={() => setSection("errors")} />}
           {section === "pushes" && <PushDeliveryManager />}
