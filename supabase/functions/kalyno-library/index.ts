@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { NEXT_STAGE, PermanentError, runStage, STAGE_STATUS, type Stage } from "./pipeline.ts";
+import { selftest } from "./selftest.ts";
+import { NEXT_STAGE, PermanentError, ReviewRequiredError, runStage, STAGE_STATUS, type Stage } from "./pipeline.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -9,12 +10,30 @@ const CORS = {
 const TIME_BUDGET_MS = 90_000; // marge sous la limite d'exécution des Edge Functions
 const MAX_JOBS_PER_RUN = 20;
 const ALLOWED_MIMES = new Set([
-  "application/pdf", "image/jpeg", "image/png", "image/webp",
+  "application/pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "text/plain", "text/csv", "application/rtf", "text/rtf",
+  "text/plain", "text/csv",
 ]);
+
+// Certains sélecteurs Android renvoient un MIME vide ou générique.
+// Le format sera ensuite contrôlé sur le contenu réel pendant l’extraction.
+const MIME_BY_EXTENSION: Record<string, string> = {
+  ".pdf": "application/pdf",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".txt": "text/plain", ".csv": "text/csv",
+};
+
+function isAllowedDocument(doc: any): boolean {
+  const mime = String(doc?.mime_type ?? "").trim().toLowerCase();
+  if (ALLOWED_MIMES.has(mime)) return true;
+  const filename = String(doc?.filename ?? "").toLowerCase();
+  const extension = /\.[a-z0-9]+$/.exec(filename)?.[0] ?? "";
+  return Object.prototype.hasOwnProperty.call(MIME_BY_EXTENSION, extension);
+}
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -45,7 +64,7 @@ Deno.serve(async (req) => {
     if (profile?.role !== "admin") return fail(403, "admin_required", "Accès réservé aux administrateurs.");
     caller = "admin"; userId = data.user.id;
   } else if (cronSecret) {
-    const { data: valid, error } = await anon.rpc("is_valid_kalyno_cron_secret", { p_secret: cronSecret });
+    const { data: valid, error } = await admin.rpc("is_valid_kalyno_cron_secret", { p_secret: cronSecret });
     if (error || valid !== true) return fail(401, "unauthenticated", "Accès refusé.");
     caller = "cron";
   } else return fail(401, "unauthenticated", "Connexion requise.");
@@ -55,6 +74,25 @@ Deno.serve(async (req) => {
   const action = body?.action;
 
   if (action === "process") return await processJobs(admin);
+  if (action === "selftest") {
+    if (caller !== "cron") return fail(403, "cron_required", "Auto-test réservé à l'appelant serveur.");
+    return json(200, await selftest(admin, {
+      enqueue: (id) => enqueue(admin, { document_id: id }, false, null),
+      retry: (id) => enqueue(admin, { document_id: id }, true, null),
+      process: () => processJobs(admin),
+      readPublished: async (chapterId: string) => {
+        const [chapter, sessions, capsules, cards] = await Promise.all([
+          anon.from("chapters").select("id,title,status,subject_id,theme_id").eq("id", chapterId).maybeSingle(),
+          anon.from("lesson_sessions").select("id,is_available").eq("chapter_id", chapterId),
+          anon.from("capsules").select("id,title,kind").eq("chapter_id", chapterId),
+          anon.from("cards").select("id,kind,front,back").eq("chapter_id", chapterId),
+        ]);
+        const error = chapter.error ?? sessions.error ?? capsules.error ?? cards.error;
+        return { chapter: chapter.data, sessions: sessions.data ?? [], capsules: capsules.data ?? [],
+          cards: cards.data ?? [], error: error?.message ?? null };
+      },
+    }));
+  }
   if (caller !== "admin") return fail(403, "admin_required", "Action réservée aux administrateurs.");
   if (action === "enqueue" || action === "retry") return await enqueue(admin, body, action === "retry", userId);
   return fail(400, "unknown_action", "Action inconnue.");
@@ -80,7 +118,7 @@ async function enqueue(admin: any, body: any, isRetry: boolean, userId: string |
     return fail(409, "invalid_state", `Statut « ${doc.status} » incompatible avec cette action.`);
   }
   const cfg = await settings(admin);
-  if (!ALLOWED_MIMES.has(doc.mime_type)) return fail(415, "unsupported_type", "Type de fichier non autorisé.");
+  if (!isAllowedDocument(doc)) return fail(415, "unsupported_type", "Type de fichier non autorisé. Vérifie le format et l’extension du document.");
   if (Number(doc.file_size) > cfg.maxSize) return fail(413, "too_large", "Fichier trop volumineux.");
   if (!doc.target_level_id) return fail(400, "target_level_required", "Choisis la classe cible avant le traitement.");
   let stage: Stage = "extract";
@@ -139,7 +177,7 @@ async function handleJob(admin: any, job: any) {
     const { error: jErr } = await admin.from("document_processing_jobs")
       .update({ state: "succeeded", last_error: null, finished_at: new Date().toISOString(), locked_at: null, locked_by: null }).eq("id", job.id);
     if (jErr) throw new Error(`job_update_failed: ${jErr.message}`);
-    const next = res.next ?? NEXT_STAGE[stage];
+    const next = Object.prototype.hasOwnProperty.call(res, "next") ? res.next : NEXT_STAGE[stage];
     if (next) {
       const { error: nErr } = await admin.from("document_processing_jobs").insert({ document_id: doc.id, stage: next, max_attempts: job.max_attempts });
       if (nErr && nErr.code !== "23505") throw new Error(`next_job_failed: ${nErr.message}`);
@@ -149,6 +187,15 @@ async function handleJob(admin: any, job: any) {
     return { job_id: job.id, stage, outcome: "succeeded", next };
   } catch (e) {
     const msg = short(e);
+    const reviewRequired = e instanceof ReviewRequiredError;
+    if (reviewRequired) {
+      await admin.from("document_processing_jobs").update({
+        state: "failed", last_error: msg, finished_at: new Date().toISOString(), locked_at: null, locked_by: null,
+      }).eq("id", job.id);
+      await admin.from("source_documents").update({ status: "needs_review", processing_error: msg }).eq("id", doc.id);
+      await logEvent(admin, doc.id, job.id, stage, "review_required", msg, { attempt: job.attempts, duration_ms: Date.now() - t0 });
+      return { job_id: job.id, stage, outcome: "needs_review" };
+    }
     const permanent = e instanceof PermanentError;
     const exhausted = job.attempts >= job.max_attempts;
     if (permanent || exhausted) {
