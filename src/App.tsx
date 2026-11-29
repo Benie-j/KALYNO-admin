@@ -19,7 +19,6 @@ import LevelsManager from "./LevelsManager";
 import ThemesManager from "./ThemesManager";
 import MotivationManager from "./MotivationManager";
 import FaqManager from "./FaqManager";
-import SemanticSettingsManager from "./SemanticSettingsManager";
 import ReportsManager, { isWelcomeReport, type ReportSourceRef } from "./ReportsManager";
 import DocumentLibraryManager from "./DocumentLibraryManager";
 import { SlidersHorizontal } from "lucide-react";
