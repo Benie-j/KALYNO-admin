@@ -259,9 +259,35 @@ export default function App() {
 
   useEffect(() => {
     let mounted = true;
-    supabase.auth.getSession().then(({ data }) => { if (mounted) void authorize(data.session); });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => { if (mounted) void authorize(next); });
-    return () => { mounted = false; listener.subscription.unsubscribe(); };
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!mounted) return;
+
+      // Le renouvellement du jeton ne doit pas démonter l'interface.
+      // Le rôle admin a déjà été vérifié lors de l'initialisation/connexion.
+      if (event === "TOKEN_REFRESHED") {
+        setSession(nextSession);
+        return;
+      }
+
+      // Déconnexion ou absence de session.
+      if (!nextSession) {
+        setSession(null);
+        setChecking(false);
+        return;
+      }
+
+      // INITIAL_SESSION, SIGNED_IN et autres événements :
+      // vérifier le rôle hors du callback Supabase.
+      queueMicrotask(() => {
+        if (mounted) void authorize(nextSession);
+      });
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
   }, [authorize]);
 
   useEffect(() => { if (session) void reloadAll(); }, [session, reloadAll]);
