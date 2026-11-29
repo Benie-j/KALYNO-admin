@@ -1,0 +1,74 @@
+From a93dd454fd6469559028047d3909fb797db2f350 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 02:38:22 +0000
+Subject: [PATCH] =?UTF-8?q?fix(admin):=20ne=20plus=20d=C3=A9monter=20l'int?=
+ =?UTF-8?q?erface=20au=20retour=20du=20s=C3=A9lecteur=20de=20fichiers=20(S?=
+ =?UTF-8?q?IGNED=5FIN=20r=C3=A9p=C3=A9t=C3=A9)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ src/App.tsx | 17 ++++++++++++++---
+ 1 file changed, 14 insertions(+), 3 deletions(-)
+
+diff --git a/src/App.tsx b/src/App.tsx
+index a9d683d..39ea8b9 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,4 +1,4 @@
+-import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
++import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+ import type { Session } from "@supabase/supabase-js";
+ import {
+   Activity, AlertCircle, Bell, ArrowDown, ArrowDownUp, ArrowUp, BookOpen, Check, ChevronDown, CircleHelp,
+@@ -100,6 +100,7 @@ const questionFields: FieldDef[] = [
+ export default function App() {
+   const [session, setSession] = useState<Session | null>(null);
+   const [checking, setChecking] = useState(true);
++  const authorizedUserId = useRef<string | null>(null);
+   const [email, setEmail] = useState("");
+   const [password, setPassword] = useState("");
+   const [authError, setAuthError] = useState("");
+@@ -242,17 +243,19 @@ export default function App() {
+   }, [loadLevels, loadBanners, loadFree]);
+ 
+   const authorize = useCallback(async (nextSession: Session | null) => {
+-    setChecking(true);
++    if (!nextSession) { authorizedUserId.current = null; setSession(null); setChecking(false); return; }
++    if (authorizedUserId.current !== nextSession.user.id) setChecking(true);
+     setAuthError("");
+-    if (!nextSession) { setSession(null); setChecking(false); return; }
+     const { data, error } = await supabase.from("profiles").select("role").eq("id", nextSession.user.id).maybeSingle();
+     if (error || data?.role !== "admin") {
++      authorizedUserId.current = null;
+       await supabase.auth.signOut();
+       setSession(null);
+       setAuthError(error ? `Vérification du rôle impossible : ${error.message}` : "Ce compte n'a pas le rôle administrateur KALYNO.");
+       setChecking(false);
+       return;
+     }
++    authorizedUserId.current = nextSession.user.id;
+     setSession(nextSession);
+     setChecking(false);
+   }, []);
+@@ -270,8 +273,16 @@ export default function App() {
+         return;
+       }
+ 
++      // Retour d'un sélecteur de fichiers ou d'un autre onglet : Supabase ré-émet SIGNED_IN
++      // pour la même session. Le rôle est déjà vérifié, on ne remplace pas l'écran par le chargement.
++      if (event === "SIGNED_IN" && nextSession && authorizedUserId.current === nextSession.user.id) {
++        setSession(nextSession);
++        return;
++      }
++
+       // Déconnexion ou absence de session.
+       if (!nextSession) {
++        authorizedUserId.current = null;
+         setSession(null);
+         setChecking(false);
+         return;
+-- 
+2.43.0
+

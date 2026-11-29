@@ -1,4 +1,4 @@
-import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   Activity, AlertCircle, Bell, ArrowDown, ArrowDownUp, ArrowUp, BookOpen, Check, ChevronDown, CircleHelp,
@@ -100,6 +100,7 @@ const questionFields: FieldDef[] = [
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
+  const authorizedUserId = useRef<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
@@ -242,17 +243,19 @@ export default function App() {
   }, [loadLevels, loadBanners, loadFree]);
 
   const authorize = useCallback(async (nextSession: Session | null) => {
-    setChecking(true);
+    if (!nextSession) { authorizedUserId.current = null; setSession(null); setChecking(false); return; }
+    if (authorizedUserId.current !== nextSession.user.id) setChecking(true);
     setAuthError("");
-    if (!nextSession) { setSession(null); setChecking(false); return; }
     const { data, error } = await supabase.from("profiles").select("role").eq("id", nextSession.user.id).maybeSingle();
     if (error || data?.role !== "admin") {
+      authorizedUserId.current = null;
       await supabase.auth.signOut();
       setSession(null);
       setAuthError(error ? `Vérification du rôle impossible : ${error.message}` : "Ce compte n'a pas le rôle administrateur KALYNO.");
       setChecking(false);
       return;
     }
+    authorizedUserId.current = nextSession.user.id;
     setSession(nextSession);
     setChecking(false);
   }, []);
@@ -270,8 +273,16 @@ export default function App() {
         return;
       }
 
+      // Retour d'un sélecteur de fichiers ou d'un autre onglet : Supabase ré-émet SIGNED_IN
+      // pour la même session. Le rôle est déjà vérifié, on ne remplace pas l'écran par le chargement.
+      if (event === "SIGNED_IN" && nextSession && authorizedUserId.current === nextSession.user.id) {
+        setSession(nextSession);
+        return;
+      }
+
       // Déconnexion ou absence de session.
       if (!nextSession) {
+        authorizedUserId.current = null;
         setSession(null);
         setChecking(false);
         return;
