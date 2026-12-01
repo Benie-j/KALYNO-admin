@@ -1,0 +1,10 @@
+.fg-panel { display: flex; flex-direction: column; gap: 14px; }
+.fg-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fg-progress { color: #64748B; font-size: 13px; }
+.fg-title { margin: 6px 0 0; color: #0F172A; font-size: 15px; }
+.fg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.fg-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.fg-card.is-on { border-color: #0F766E; }
+.fg-canvas { max-width: 100%; background: #F8FAFC; border-radius: 10px; }
+.fg-meta { color: #64748B; font-size: 12px; }
+.fg-check { display: flex; align-items: center; gap: 8px; color: #0F172A; font-size: 13px; }

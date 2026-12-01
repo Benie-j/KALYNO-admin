@@ -4,6 +4,7 @@ import {
   RotateCcw, UploadCloud, XCircle, ChevronRight, Layers3, ListChecks
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import FiguresPanel from "./pdfFigures/FiguresPanel";
 
 type Level = { id: string; label: string; is_active: boolean };
 type SourceDocument = {
@@ -72,7 +73,7 @@ export default function DocumentLibraryManager() {
   const [links, setLinks] = useState<Link[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [targetLevelId, setTargetLevelId] = useState("");
-  const [tab, setTab] = useState<"pages" | "chunks" | "jobs" | "events" | "analysis" | "links">("pages");
+  const [tab, setTab] = useState<"pages" | "chunks" | "jobs" | "events" | "analysis" | "links" | "figures">("pages");
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -288,7 +289,7 @@ export default function DocumentLibraryManager() {
               {([
                 ["pages", `Pages (${pages.length})`], ["chunks", `Segments (${chunks.length})`],
                 ["jobs", `Tâches (${jobs.length})`], ["events", `Événements (${events.length})`],
-                ["analysis", "Analyse & validation"], ["links", `Ressources (${links.length})`]
+                ["analysis", "Analyse & validation"], ["links", `Ressources (${links.length})`], ["figures", "Figures"]
               ] as [typeof tab, string][]).map(([key, label]) => <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>)}
             </div>
             {detailLoading ? <div className="dl-empty"><Loader2 className="dl-spin" size={18}/> Lecture des détails…</div> :
@@ -298,6 +299,7 @@ export default function DocumentLibraryManager() {
                 {tab === "jobs" && (jobs.length ? <div className="dl-table-wrap"><table className="dl-table"><thead><tr><th>Étape</th><th>État</th><th>Tentatives</th><th>Dernière erreur</th><th>Création</th></tr></thead><tbody>{jobs.map(job => <tr key={job.id}><td>{STAGE_LABEL[job.stage] ?? job.stage}</td><td><span className={statusClass(job.state === "succeeded" ? "published" : job.state === "failed" || job.state === "dead" ? "failed" : job.state)}>{job.state === "succeeded" ? "Terminé" : job.state === "dead" ? "Abandonnée" : job.state === "queued" ? "En attente" : job.state === "running" ? "En cours" : job.state === "failed" ? "Échec" : job.state}</span></td><td>{job.attempts}/{job.max_attempts}</td><td>{job.last_error ?? "—"}</td><td>{fmtDate(job.created_at)}</td></tr>)}</tbody></table></div> : <div className="dl-empty">Aucune tâche créée.</div>)}
                 {tab === "events" && (events.length ? <div className="dl-timeline">{events.map(event => <article key={event.id}><span className="dl-timeline-dot"/><div><div className="dl-content-card-head"><strong>{event.event_type} · {event.stage ? STAGE_LABEL[event.stage] ?? event.stage : "Pipeline"}</strong><span>{fmtDate(event.created_at)}</span></div>{event.message && <p>{event.message}</p>}{Object.keys(event.details ?? {}).length > 0 && <details><summary>Détails techniques</summary><pre>{JSON.stringify(event.details, null, 2)}</pre></details>}</div></article>)}</div> : <div className="dl-empty">Aucun événement enregistré.</div>)}
                 {tab === "analysis" && <div className="dl-json-grid"><article className="dl-content-card"><div className="dl-content-card-head"><strong>Analyse Gemini</strong><span>{String(selected.analysis?.status ?? "non disponible")}</span></div><pre>{JSON.stringify(selected.analysis ?? {}, null, 2)}</pre></article><article className="dl-content-card"><div className="dl-content-card-head"><strong>Rapport de validation</strong><span>{String(selected.quality_report?.status ?? "non disponible")}</span></div><pre>{JSON.stringify(selected.quality_report ?? {}, null, 2)}</pre></article></div>}
+                {tab === "figures" && <FiguresPanel documentId={selected.id} storagePath={selected.storage_path} mimeType={selected.mime_type}/>}
                 {tab === "links" && (links.length ? <div className="dl-table-wrap"><table className="dl-table"><thead><tr><th>Table cible</th><th>Identifiant</th><th>Page</th><th>Segment</th></tr></thead><tbody>{links.map(link => <tr key={link.id}><td>{link.target_table}</td><td><code>{link.target_id}</code></td><td>{link.page_number ?? "—"}</td><td>{link.chunk_id ? link.chunk_id.slice(0, 8) : "—"}</td></tr>)}</tbody></table></div> : <div className="dl-empty">Aucune ressource publiée liée à ce document.</div>)}
               </div>}
           </>

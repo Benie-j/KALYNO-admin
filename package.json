@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test tests/tableExercise.test.ts tests/pdfFigures.test.ts"
+    "test": "node --test tests/tableExercise.test.ts tests/pdfFigures.test.ts tests/pdfFiguresGroup.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
