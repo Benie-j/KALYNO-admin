@@ -1,4 +1,4 @@
-// KALYNO-admin / src/lib/autoFigures.ts
+// KALYNO-admin / src/lib/autoFigures.ts (rendu automatique des figures)
 // Rendu automatique des figures depuis le PDF (pdf.js + canvas), sans toucher à l'Edge Function.
 //   npm i pdfjs-dist
 // Branchement : appeler startFigureAutoRender(supabase) une fois, au montage de l'écran « Bibliothèque IA ».
@@ -21,7 +21,7 @@ type Region = {
 };
 
 // ---------- 1. Détection des zones de figures (déterministe, rien n'est inventé) ----------
-async function detectRegions(page: pdfjs.PDFPageProxy): Promise<Region[]> {
+export async function detectRegions(page: pdfjs.PDFPageProxy): Promise<Region[]> {
   const s = DETECT_DPI / 72;
   const vp = page.getViewport({ scale: s });
   const W = Math.ceil(vp.width), H = Math.ceil(vp.height);
@@ -121,6 +121,15 @@ export async function renderDocumentFigures(supabase: SupabaseClient, doc: { id:
     .update({ figures_render_status: "running" })
     .eq("id", doc.id).in("figures_render_status", ["pending", "failed"]).select("id");
   if (!lock?.length) return { skipped: true };
+
+  // Garde-fou : si des figures vectorielles (onglet « Figures ») existent déjà pour ce document, on n'ajoute pas de doublons
+  const { count: vectorCount } = await supabase.from("document_vector_figures")
+    .select("id", { count: "exact", head: true }).eq("document_id", doc.id);
+  if (vectorCount) {
+    await supabase.from("source_documents")
+      .update({ figures_render_status: "not_needed", figures_rendered_at: new Date().toISOString() }).eq("id", doc.id);
+    return { skipped: true };
+  }
 
   try {
     const { data: file, error: dlErr } = await supabase.storage.from(BUCKET).download(doc.storage_path);
