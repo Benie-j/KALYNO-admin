@@ -1,13 +1,13 @@
 import * as pdfjs from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { opListToSpec } from "./extract";
-import { groupFigures } from "./group";
-import type { FigureSpec } from "./types";
+import { groupPlacedFigures } from "./group";
+import type { FigureSpec, PlacedFigure } from "./types";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 const OPS = pdfjs.OPS as unknown as Record<string, number>;
 
-export interface PageFigures { page: number; figures: FigureSpec[]; error?: string }
+export interface PageFigures { page: number; pageWidth: number; pageHeight: number; figures: PlacedFigure[]; error?: string }
 
 export async function extractPageFigures(data: ArrayBuffer, pageNumber: number): Promise<FigureSpec> {
   const doc = await pdfjs.getDocument({ data }).promise;
@@ -32,9 +32,9 @@ export async function extractDocumentFigures(
         const page = await doc.getPage(n);
         const vp = page.getViewport({ scale: 1 });
         const raw = opListToSpec(await page.getOperatorList(), OPS, vp.width, vp.height);
-        results.push({ page: n, figures: groupFigures(raw) });
+        results.push({ page: n, pageWidth: vp.width, pageHeight: vp.height, figures: groupPlacedFigures(raw) });
       } catch (e) {
-        results.push({ page: n, figures: [], error: e instanceof Error ? e.message : String(e) });
+        results.push({ page: n, pageWidth: 0, pageHeight: 0, figures: [], error: e instanceof Error ? e.message : String(e) });
       }
       onProgress?.(n, total);
     }

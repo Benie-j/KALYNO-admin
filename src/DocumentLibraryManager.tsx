@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import FiguresPanel from "./pdfFigures/FiguresPanel";
+import { startFigureAutoRender } from "./lib/autoFigures";
 
 type Level = { id: string; label: string; is_active: boolean };
 type SourceDocument = {
@@ -140,6 +141,8 @@ export default function DocumentLibraryManager() {
   }, [loadDocuments]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  // Rendu automatique des figures (pdf.js + canvas) pour tout nouveau document analysé
+  useEffect(() => startFigureAutoRender(supabase), []);
   useEffect(() => { void loadDetail(selectedId); }, [selectedId, loadDetail]);
 
   async function uploadDocument() {

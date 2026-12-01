@@ -1,4 +1,4 @@
-import type { FigureShape, FigureSpec, Seg } from "./types";
+import type { Bounds, FigureShape, FigureSpec, PlacedFigure, Seg } from "./types";
 type Box = [number, number, number, number];
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -24,7 +24,7 @@ function shift(g: Seg, dx: number, dy: number): Seg {
 
 export interface GroupOptions { gap?: number; minShapes?: number; minSize?: number; margin?: number }
 
-export function groupFigures(spec: FigureSpec, opts: GroupOptions = {}): FigureSpec[] {
+export function groupPlacedFigures(spec: FigureSpec, opts: GroupOptions = {}): PlacedFigure[] {
   const gap = opts.gap ?? 12, minShapes = opts.minShapes ?? 3, minSize = opts.minSize ?? 24, margin = opts.margin ?? 6;
   const items = spec.shapes.map(s => ({ s, b: boxOf(s) })).filter((x): x is { s: FigureShape; b: Box } => x.b !== null);
   const parent = items.map((_, i) => i);
@@ -38,14 +38,14 @@ export function groupFigures(spec: FigureSpec, opts: GroupOptions = {}): FigureS
   const groups = new Map<number, typeof items>();
   items.forEach((it, i) => { const k = find(i); (groups.get(k) ?? groups.set(k, []).get(k)!).push(it); });
 
-  const out: { y: number; x: number; fig: FigureSpec }[] = [];
+  const out: { y: number; x: number; fig: FigureSpec; bounds: Bounds }[] = [];
   for (const members of groups.values()) {
     if (members.length < minShapes) continue;
     const x0 = Math.min(...members.map(m => m.b[0])), y0 = Math.min(...members.map(m => m.b[1]));
     const x1 = Math.max(...members.map(m => m.b[2])), y1 = Math.max(...members.map(m => m.b[3]));
     if (x1 - x0 < minSize || y1 - y0 < minSize) continue;
     const dx = margin - x0, dy = margin - y0;
-    out.push({ y: y0, x: x0, fig: {
+    out.push({ y: y0, x: x0, bounds: { x: r2(x0), y: r2(y0), w: r2(x1 - x0), h: r2(y1 - y0) }, fig: {
       v: 1, w: r2(x1 - x0 + 2 * margin), h: r2(y1 - y0 + 2 * margin),
       shapes: members.map(m => {
         const p = m.s as Extract<FigureShape, { t: "path" }>;
@@ -53,7 +53,11 @@ export function groupFigures(spec: FigureSpec, opts: GroupOptions = {}): FigureS
       })
     } });
   }
-  return out.sort((a, b) => a.y - b.y || a.x - b.x).map(o => o.fig);
+  return out.sort((a, b) => a.y - b.y || a.x - b.x).map(o => ({ spec: o.fig, bounds: o.bounds }));
+}
+
+export function groupFigures(spec: FigureSpec, opts: GroupOptions = {}): FigureSpec[] {
+  return groupPlacedFigures(spec, opts).map(f => f.spec);
 }
 
 export async function specHash(spec: FigureSpec): Promise<string> {
