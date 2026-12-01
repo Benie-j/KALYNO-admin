@@ -167,33 +167,25 @@ export async function renderDocumentFigures(supabase: SupabaseClient, doc: { id:
           width: Math.abs(b[0] - a[0]), height: Math.abs(b[1] - a[1]),
         };
 
-        const { data: fig, error: fErr } = await supabase.from("document_figures").upsert({
-          document_id: doc.id, page_number: p, storage_path: path, mime_type: "image/png",
-          checksum_sha256: hash, byte_size: blob.size, image_width: sw, image_height: sh,
-          page_width: pageW, page_height: pageH, bounds_pdf: bounds,
-          extraction_method: "pdf_page_render", nearby_text: r.anchor || null,
-          metadata: { dpi: RENDER_DPI, source: "admin_pdfjs_canvas" },
-        }, { onConflict: "storage_path" }).select("id").single();
-        if (fErr) throw fErr;
-
-        // Le placement déclenche le rattachement automatique à la capsule (triggers existants : ancre → chunk → capsule)
-        const { error: pErr } = await supabase.from("document_figure_placements").insert({
-          document_id: doc.id, figure_id: fig.id, page_number: p,
-          operator_index: 0, occurrence_index: i, page_width: pageW, page_height: pageH,
-          bounds_pdf: bounds, anchor_text: r.anchor || null,
+        // Écriture via la fonction SQL réservée aux admins (figure + placement + rattachement automatique à la capsule)
+        const { error: rpcErr } = await supabase.rpc("admin_save_rendered_figure", {
+          p_document_id: doc.id, p_page_number: p, p_storage_path: path, p_checksum: hash, p_byte_size: blob.size,
+          p_image_width: sw, p_image_height: sh, p_page_width: pageW, p_page_height: pageH,
+          p_bounds: bounds, p_anchor: r.anchor || "", p_dpi: RENDER_DPI,
         });
-        if (pErr && pErr.code !== "23505") throw pErr;
+        if (rpcErr) throw rpcErr;
         created++;
       }
       page.cleanup();
     }
     await pdf.destroy();
     await supabase.from("source_documents")
-      .update({ figures_render_status: created ? "done" : "not_needed", figures_rendered_at: new Date().toISOString() })
+      .update({ figures_render_status: created ? "done" : "not_needed", figures_rendered_at: new Date().toISOString(), figures_render_error: null })
       .eq("id", doc.id);
     return { created };
   } catch (e) {
-    await supabase.from("source_documents").update({ figures_render_status: "failed" }).eq("id", doc.id);
+    const msg = e && typeof e === "object" && "message" in e ? String((e as any).message) : String(e);
+    await supabase.from("source_documents").update({ figures_render_status: "failed", figures_render_error: msg.slice(0, 500) }).eq("id", doc.id);
     throw e;
   }
 }
