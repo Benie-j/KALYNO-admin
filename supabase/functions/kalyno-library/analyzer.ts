@@ -9,7 +9,7 @@ import {
 const MODEL = "gemini-3.5-flash-lite";
 const LIMIT = 700000;
 export const CONTENT_VERSION = 4;
-export const PROMPT_VERSION = "2026-12-03-exclusions-robustes";
+export const PROMPT_VERSION = "2026-12-03-sans-evaluations";
 export const MAX_SECTIONS = 300;
 const SCHEMA_VERSION = 2;
 const MAX_CONTENT = 18000;
@@ -309,8 +309,10 @@ export async function loadClassificationCatalog(admin: any, doc: any) {
 
 
 // --- Cours sans exercices, Dojo de compréhension, leçon de référence (PROMPT_VERSION) ---
-const EXERCISE_TITLE = /^(?:(?:\d+|[ivx]{1,4}|[a-z])\s*[.):\-]\s*)?(?:exercices?\b|exo\b|travaux diriges|activites? d['’ ]?application|situation d['’ ]?evaluation|evaluation\b|corriges?\b|je m['’ ]?exerce|auto ?evaluation|a toi de jouer|entrainement)/;
-export function isExerciseTitle(title: unknown): boolean { return EXERCISE_TITLE.test(norm(title)); }
+const EXERCISE_TITLE = /^(?:(?:\d+|[ivx]{1,4}|[a-z])\s*[.):\-]\s*)?(?:exercices?\b|exo\b|travaux diriges|activites? d['’ ]?application|situations? d['’ ]?evaluations?|evaluations?\b|corriges?\b|je m['’ ]?exerce|auto ?evaluation|a toi de jouer|entrainement)/;
+// Titre à code court devant le mot « exercice(s) » ou « corrigé(s) » (ex. « D-3 Exercice d'approfondissement ») : exercice aussi.
+const EXERCISE_CODED_TITLE = /^.{0,8}\b(?:exercices?|corriges?|situations? d['’ ]?evaluations?|evaluations?)\b/;
+export function isExerciseTitle(title: unknown): boolean { const t = norm(title); return EXERCISE_TITLE.test(t) || EXERCISE_CODED_TITLE.test(t); }
 const EXERCISE_TEXT = /^(?:calcule[rz]?|trouve[rz]?|resous|resoudre|determine[rz]?|demontre[rz]?|prouve[rz]?|montre[rz]? que|simplifie[rz]?|developpe[rz]?|factorise[rz]?|construis|construire|tracer?|redige[rz]?|exercice\b)/;
 const EXERCISE_VALUE = /\b(?:trouve[rz]?|calcule[rz]?|determine[rz]?|resous)\b.{0,40}\b(?:valeur|inconnue|x|y)\b/;
 export function looksLikeExercise(text: unknown): boolean { const t = norm(text); return EXERCISE_TEXT.test(t) || EXERCISE_VALUE.test(t.slice(0, 160)); }
@@ -705,6 +707,10 @@ export async function analyzeDocument(admin: any, doc: any, deps: GeminiDeps = {
     const prevTitles = previous.map((s) => ({ title: s.title, parent_title: s.parent_title }));
     const tail = last ? { title: last.title, parent_title: last.parent_title, end: htmlToPlain(last.content).replace(/\s+/g, " ").trim().slice(-220) } : null;
     const scannedList = winPages.filter((p) => p.scanned).map((p) => p.page);
+    // Si la fenêtre précédente se terminait au milieu d'un exercice ou d'un corrigé, la suite en fait encore partie.
+    const prevWin = state.windows.slice(0, idx).reverse().find((x) => x.state === "done" && x.best);
+    const lastExcl = prevWin?.best?.excluded.filter((e: any) => e.page === prevWin.to).slice(-1)[0];
+    const openExcluded = lastExcl ? { kind: String(lastExcl.kind), title: String(lastExcl.title) } : null;
 
     const callWindow = async (opts: { omissions?: string[]; independent?: boolean }) => {
       let attachment: Uint8Array | null = null, reason = "pas_de_pdf";
@@ -715,7 +721,7 @@ export async function analyzeDocument(admin: any, doc: any, deps: GeminiDeps = {
       const build = (hasPdf: boolean) => {
         const parts: any[] = [{ text: buildWindowPrompt({
           plan: { from: w.from, to: w.to, pages: w.pages, hasScanned: w.has_scanned, chars: 0 }, total: pages.length, pages: winPages,
-          filename: String(doc.filename ?? ""), previousTitles: prevTitles, previousTail: tail, hasPdf, omissions: opts.omissions, independent: opts.independent,
+          filename: String(doc.filename ?? ""), previousTitles: prevTitles, previousTail: tail, hasPdf, omissions: opts.omissions, independent: opts.independent, openExcluded,
         }) }];
         if (hasPdf && attachment) parts.push({ inlineData: { mimeType: "application/pdf", data: toBase64(attachment) } });
         return parts;

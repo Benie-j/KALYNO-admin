@@ -368,7 +368,7 @@ export const TRANSCRIBE_SYSTEM = [
   "MISSION : recopier INTÉGRALEMENT le cours présent dans ces pages, dans l'ordre exact d'apparition (haut en bas, colonne par colonne, page après page), sans résumer, reformuler, corriger, déplacer, fusionner ni omettre aucun passage de cours : phrases, nombres, unités, ponctuation, exemples résolus, définitions, propriétés, théorèmes, règles, méthodes, remarques, encadrés, notes, légendes de figures, listes et tableaux.",
   "STRUCTURE : un élément de sections par notion ou étape, titres exactement comme imprimés (les marqueurs # ## ### de la couche texte indiquent des titres probables : vérifie sur le PDF). Une sous-partie renseigne parent_title avec le titre de sa partie parente, sinon parent_title est vide. Garde la hiérarchie des titres déjà transcrits qui te est fournie. Si la fenêtre commence au milieu d'une section déjà commencée, mets continues_previous à true et reprends son titre et son parent_title.",
   "LONGUEUR : une section ne dépasse pas environ 9 000 caractères ; au-delà, coupe à une frontière de paragraphe en gardant le même titre.",
-  "EXERCICES EXCLUS : les exercices, activités d'application, travaux dirigés, évaluations, situations d'évaluation et corrigés ne sont JAMAIS recopiés dans sections. Chacun est déclaré dans excluded (une entrée par page concernée) avec page, kind (exercice, activite, evaluation, corrige), title, start (les 4 à 10 premiers mots imprimés, exacts) et end (les 4 à 10 derniers mots imprimés, exacts). Un exemple résolu intégré à l'explication reste dans le cours. Si une partie mélange cours et exercice, garde le cours et déclare l'exercice.",
+  "EXERCICES EXCLUS : les exercices (y compris « exercices de fixation », « de renforcement », « d'approfondissement » et leurs documents, énoncés et questions), activités d'application, travaux dirigés, évaluations, SITUATIONS D'ÉVALUATION (titre souvent lettré, ex. « C. SITUATION D'ÉVALUATION », avec leur contexte, supports, documents, consignes, questions et corrigé) et corrigés ne sont JAMAIS recopiés dans sections, même quand leur titre porte un code (« D-3 Exercice… »). Ne les confonds pas avec la « SITUATION D'APPRENTISSAGE » qui ouvre une leçon : celle-ci fait partie du cours et reste recopiée. Chacun est déclaré dans excluded (une entrée par page concernée) avec page, kind (exercice, activite, evaluation, corrige), title, start (les 4 à 10 premiers mots imprimés, exacts) et end (les 4 à 10 derniers mots imprimés, exacts). Un exemple résolu intégré à l'explication reste dans le cours. Si une partie mélange cours et exercice, garde le cours et déclare l'exercice.",
   "ÉLÉMENTS HORS COURS : en-têtes et pieds de page répétés, numéros de page, filigranes et publicités ne sont pas du cours : ne les recopie pas.",
   "LEÇON SUIVANTE : ce document est traité comme une seule leçon. Si un titre LEÇON, CHAPITRE ou un nouveau grand titre pédagogique autonome ouvre une AUTRE leçon dans la fenêtre, arrête la transcription juste avant, renseigne next_lesson (detected=true, page, title, start = premiers mots exacts) et ne recopie rien de la leçon suivante. Sinon next_lesson.detected=false, page=0, title et start vides.",
   "FIGURES : ne décris jamais une figure et n'invente aucun texte pour elle ; garde les phrases, légendes et étiquettes qui l'entourent, dans l'ordre. Liste chaque figure dans figures (page, label imprimé comme « Figure 2 » ou vide, after_section = titre de la section après laquelle elle apparaît).",
@@ -409,6 +409,7 @@ export const TRANSCRIBE_SCHEMA = {
 export function buildWindowPrompt(args: {
   plan: WindowPlan; total: number; pages: PageInfo[]; filename: string; previousTitles: { title: string; parent_title: string }[];
   previousTail: { title: string; parent_title: string; end: string } | null; hasPdf: boolean; omissions?: string[]; independent?: boolean;
+  openExcluded?: { kind: string; title: string } | null;
 }): string {
   const { plan } = args;
   const lines = [
@@ -423,6 +424,7 @@ export function buildWindowPrompt(args: {
   if (!args.independent) {
     lines.push("TITRES_DEJA_TRANSCRITS_NON_FIABLE=" + JSON.stringify(args.previousTitles.slice(-60)));
     lines.push("DERNIERE_SECTION_PRECEDENTE_NON_FIABLE=" + JSON.stringify(args.previousTail));
+    if (args.openExcluded) lines.push(`BLOC_EXCLU_EN_COURS : la fenêtre précédente se terminait dans un bloc exclu (${args.openExcluded.kind} « ${args.openExcluded.title.slice(0, 120)} »). Si cette fenêtre commence par la suite de ce bloc (énoncé, documents, questions, corrigé), c'est encore de l'exercice : déclare-le dans excluded et ne le recopie pas, jusqu'au prochain titre de cours.`);
   }
   if (args.omissions?.length) {
     lines.push("CORRECTION : une transcription précédente de cette fenêtre omettait des passages du cours, par exemple : " + JSON.stringify(args.omissions) + ". Recopie ces passages et relis chaque page ligne par ligne avant de répondre.");
