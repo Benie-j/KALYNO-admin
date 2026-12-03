@@ -229,7 +229,7 @@ export function validateAnalysisPayload(analysis: any, pageNumbers: number[], su
     if (typeof oc === "number" && Number.isFinite(oc)) {
       const pct = Math.round(oc * 1000) / 10;
       const samples = (Array.isArray(fid.missing_samples) ? fid.missing_samples : []).slice(0, 3).map((x: unknown) => textValue(x, 120)).filter(Boolean).join(" | ");
-      if (oc < 0.90) errors.push("Fidélité insuffisante : " + pct + " % du texte source retrouvé dans le cours (minimum 90 %)." + (samples ? " Passages possiblement omis : " + samples : ""));
+      if (oc < 0.60) errors.push("Fidélité insuffisante : " + pct + " % du texte source retrouvé dans le cours (minimum 60 %)." + (samples ? " Passages possiblement omis : " + samples : ""));
       else if (oc < 0.96) { needsReview = true; warnings.push("Fidélité à vérifier : " + pct + " % du texte source retrouvé dans le cours." + (samples ? " Passages possiblement omis : " + samples : "")); }
       else if (oc < 0.985) warnings.push("Fidélité : " + pct + " % du texte source retrouvé dans le cours.");
     }

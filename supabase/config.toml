@@ -1,0 +1,4 @@
+project_id = "nscxeuaouowaemlqjagk"
+
+[functions.kalyno-library]
+verify_jwt = false

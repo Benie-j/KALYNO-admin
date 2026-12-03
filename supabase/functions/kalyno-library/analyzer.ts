@@ -9,7 +9,7 @@ import {
 const MODEL = "gemini-3.5-flash-lite";
 const LIMIT = 700000;
 export const CONTENT_VERSION = 4;
-export const PROMPT_VERSION = "2026-12-02-fenetres-vision";
+export const PROMPT_VERSION = "2026-12-03-exclusions-robustes";
 export const MAX_SECTIONS = 300;
 const SCHEMA_VERSION = 2;
 const MAX_CONTENT = 18000;

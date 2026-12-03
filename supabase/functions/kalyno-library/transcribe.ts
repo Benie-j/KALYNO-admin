@@ -72,7 +72,7 @@ export async function buildWindowAttachment(src: PDFDocument | null, pages: numb
 // ---------------------------------------------------------------------------------------------------------------
 // Jetons, couverture ordonnée, exclusions
 // ---------------------------------------------------------------------------------------------------------------
-type Tok = { t: string; line: number; heading: boolean };
+type Tok = { t: string; line: number; heading: boolean; run?: boolean };
 
 const HINTS = /\^\{[^}]*\}|_\{[^}]*\}/g;
 const PAGE_NO_LINE = /^\W*(?:page|p\.?)?\s*\d+\s*(?:\/\s*\d+)?\W*$/i;
@@ -127,9 +127,11 @@ export function pageTokens(page: PageInfo, running: Set<string>): { toks: Tok[];
     const heading = /^#{1,3} /.test(raw);
     const line = raw.replace(/^#{1,3} /, "").replace(HINTS, " ").trim();
     if (!line) return;
-    if (PAGE_NO_LINE.test(line) || running.has(runningKey(line))) return;
+    // Les lignes courantes restent dans les jetons (pour localiser les exercices dont le titre « Exercice 2 » se répète d'une page à
+    // l'autre) mais sont marquées : elles sont retirées de la source après le traitement des exclusions.
+    const run = PAGE_NO_LINE.test(line) || running.has(runningKey(line));
     const idx = lines.push(line) - 1;
-    for (const w of wordsOf(line)) toks.push({ t: w, line: idx, heading });
+    for (const w of wordsOf(line)) toks.push({ t: w, line: idx, heading, run });
   });
   return { toks, lines };
 }
@@ -145,6 +147,19 @@ function findSeq(hay: string[], needle: string[], from = 0): number {
   return -1;
 }
 
+// Recherche tolérante : meilleure position où les premiers mots recherchés apparaissent dans l'ordre, à peu de distance.
+function fuzzyFind(hay: string[], needle: string[], from = 0): number {
+  const n = needle.slice(0, 6); if (n.length < 2) return -1;
+  let best = -1, bestScore = 0;
+  for (let i = from; i < hay.length; i++) {
+    if (hay[i] !== n[0] && hay[i] !== n[1]) continue;
+    const win = hay.slice(i, i + n.length + 6); let sc = 0, last = -1;
+    for (const w of n) { const k = win.indexOf(w, last + 1); if (k >= 0) { sc++; last = k; } }
+    if (sc > bestScore) { bestScore = sc; best = i; }
+  }
+  return bestScore >= Math.max(2, Math.ceil(n.length * 0.6)) ? best : -1;
+}
+
 // Retire des jetons source les passages que Gemini déclare exclus (exercices, leçon suivante…).
 export function removeExclusions(toks: Tok[], excl: Exclusion[], page: number): { kept: Tok[]; unlocated: string[] } {
   const drop = new Array(toks.length).fill(false), unlocated: string[] = [];
@@ -154,6 +169,7 @@ export function removeExclusions(toks: Tok[], excl: Exclusion[], page: number): 
     if (!sw.length) { unlocated.push(`p.${page} ${String(e.kind ?? "")}`); continue; }
     let s = findSeq(words, sw.slice(0, 4));
     if (s < 0 && sw.length > 2) s = findSeq(words, sw.slice(0, 2));
+    if (s < 0) s = fuzzyFind(words, sw);
     if (s < 0) { unlocated.push(`p.${page} « ${String(e.start).slice(0, 60)} »`); continue; }
     // Le titre de l'exercice (« EXERCICE 1 ») précède souvent son premier mot : on le retire aussi.
     const tw = wordsOf((e as any).title ?? "");
@@ -166,7 +182,8 @@ export function removeExclusions(toks: Tok[], excl: Exclusion[], page: number): 
     if (e.kind === "next_lesson") end = toks.length;
     else {
       const tail = ew.slice(-4);
-      const f = tail.length ? findSeq(words, tail, s) : -1;
+      let f = tail.length ? findSeq(words, tail, s) : -1;
+      if (f < 0 && tail.length > 1) f = fuzzyFind(words, tail, s);
       if (f >= 0) end = f + tail.length;
       else {
         // Fin non localisée : jusqu'au prochain titre (autre ligne), sinon fin de page.
@@ -222,7 +239,7 @@ export function windowFidelity(args: {
     unlocated.push(...un);
     // Les titres de niveau 1 (titre de la leçon) relèvent de la classification, pas des sections.
     const h1Lines = new Set(p.content.split("\n").filter((l) => /^# /.test(l)).map((l) => l.replace(/^# /, "").replace(HINTS, " ").trim()));
-    const kept = all.filter((k) => !h1Lines.has(lines[k.line]));
+    const kept = all.filter((k) => !k.run && !h1Lines.has(lines[k.line]));
     for (const k of kept) { srcToks.push(k.t); srcLine.push(lines[k.line]); }
     srcNumbers = srcNumbers.concat(numbersOf(kept.map((k) => lines[k.line]).filter((v, i, a) => a.indexOf(v) === i).join(" ")));
   }
