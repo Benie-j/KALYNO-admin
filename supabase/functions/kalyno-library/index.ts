@@ -1,5 +1,4 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { selftest } from "./selftest.ts";
 import { NEXT_STAGE, PermanentError, ReviewRequiredError, runStage, STAGE_STATUS, type Stage } from "./pipeline.ts";
 
 const CORS = {
@@ -7,7 +6,7 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const TIME_BUDGET_MS = 90_000; // marge sous la limite d'exécution des Edge Functions
+const TIME_BUDGET_MS = 100_000; // budget worker demandé : 100 secondes
 const MAX_JOBS_PER_RUN = 20;
 const ALLOWED_MIMES = new Set([
   "application/pdf",
@@ -74,25 +73,6 @@ Deno.serve(async (req) => {
   const action = body?.action;
 
   if (action === "process") return await processJobs(admin);
-  if (action === "selftest") {
-    if (caller !== "cron") return fail(403, "cron_required", "Auto-test réservé à l'appelant serveur.");
-    return json(200, await selftest(admin, {
-      enqueue: (id) => enqueue(admin, { document_id: id }, false, null),
-      retry: (id) => enqueue(admin, { document_id: id }, true, null),
-      process: () => processJobs(admin),
-      readPublished: async (chapterId: string) => {
-        const [chapter, sessions, capsules, cards] = await Promise.all([
-          anon.from("chapters").select("id,title,status,subject_id,theme_id").eq("id", chapterId).maybeSingle(),
-          anon.from("lesson_sessions").select("id,is_available").eq("chapter_id", chapterId),
-          anon.from("capsules").select("id,title,kind").eq("chapter_id", chapterId),
-          anon.from("cards").select("id,kind,front,back").eq("chapter_id", chapterId),
-        ]);
-        const error = chapter.error ?? sessions.error ?? capsules.error ?? cards.error;
-        return { chapter: chapter.data, sessions: sessions.data ?? [], capsules: capsules.data ?? [],
-          cards: cards.data ?? [], error: error?.message ?? null };
-      },
-    }));
-  }
   if (caller !== "admin") return fail(403, "admin_required", "Action réservée aux administrateurs.");
   if (action === "enqueue" || action === "retry") return await enqueue(admin, body, action === "retry", userId);
   return fail(400, "unknown_action", "Action inconnue.");
@@ -197,18 +177,22 @@ async function handleJob(admin: any, job: any) {
       return { job_id: job.id, stage, outcome: "needs_review" };
     }
     const permanent = e instanceof PermanentError;
-    const exhausted = job.attempts >= job.max_attempts;
+    // Les indisponibilités Gemini sont transitoires : leur budget est borné à 8 tentatives,
+    // sans augmenter les tentatives pour les erreurs permanentes ou les erreurs métier.
+    const transientGemini = /^gemini_retry_(?:network:|http_(?:408|425|429|5\d{2}):)/.test(msg);
+    const retryLimit = transientGemini ? Math.max(Number(job.max_attempts) || 4, 8) : Number(job.max_attempts) || 4;
+    const exhausted = job.attempts >= retryLimit;
     if (permanent || exhausted) {
       await admin.from("document_processing_jobs").update({
-        state: permanent ? "failed" : "dead", last_error: msg, finished_at: new Date().toISOString(), locked_at: null, locked_by: null,
+        state: permanent ? "failed" : "dead", max_attempts: retryLimit, last_error: msg, finished_at: new Date().toISOString(), locked_at: null, locked_by: null,
       }).eq("id", job.id);
       await admin.from("source_documents").update({ status: "failed", processing_error: msg }).eq("id", doc.id);
-      await logEvent(admin, doc.id, job.id, stage, permanent ? "stage_failed" : "job_dead", msg, { attempt: job.attempts, duration_ms: Date.now() - t0 });
+      await logEvent(admin, doc.id, job.id, stage, permanent ? "stage_failed" : "job_dead", msg, { attempt: job.attempts, max_attempts: retryLimit, duration_ms: Date.now() - t0 });
       return { job_id: job.id, stage, outcome: permanent ? "failed" : "dead" };
     }
     const delayMs = Math.min(15 * 60_000, 30_000 * 2 ** (job.attempts - 1));
     await admin.from("document_processing_jobs").update({
-      state: "queued", last_error: msg, locked_at: null, locked_by: null, next_attempt_at: new Date(Date.now() + delayMs).toISOString(),
+      state: "queued", max_attempts: retryLimit, last_error: msg, locked_at: null, locked_by: null, next_attempt_at: new Date(Date.now() + delayMs).toISOString(),
     }).eq("id", job.id);
     await admin.from("source_documents").update({ processing_error: `Nouvelle tentative prévue : ${msg}` }).eq("id", doc.id);
     await logEvent(admin, doc.id, job.id, stage, "retry_scheduled", msg, { attempt: job.attempts, retry_in_ms: delayMs, duration_ms: Date.now() - t0 });

@@ -2,9 +2,12 @@
 // aucun contenu actif n'est exécuté, les archives ZIP sont bornées et validées, le texte extrait n'est jamais interprété.
 import { unzipSync } from "npm:fflate@0.8.3";
 import { extractText, getDocumentProxy } from "npm:unpdf@1.8.0";
+import { chooseBodySize, isBoldFontName, reconstructPdfPage, stripHeadingMarkers, type PdfItem } from "./pdftext.ts";
 import { CHUNK_MAX, type ExtractedPage, type Extraction, pack, PAGE_MAX, PermanentError } from "./common.ts";
 
 export type BinaryFormat = "pdf" | "docx" | "pptx" | "xlsx";
+export { reconstructPdfTextItems } from "./pdftext.ts";
+
 
 export const LIMITS = {
   maxPdfBytes: 20 * 1024 * 1024,
@@ -437,33 +440,79 @@ async function extractPdf(bytes: Uint8Array): Promise<Extraction> {
   if (bytes.length > LIMITS.maxPdfBytes) throw new PermanentError("PDF trop volumineux pour l'extraction (> 20 Mo).");
   let pdf: Awaited<ReturnType<typeof getDocumentProxy>>;
   try {
-    pdf = await getDocumentProxy(bytes, { isEvalSupported: false, useSystemFonts: false, verbosity: 0 } as any);
+    pdf = await getDocumentProxy(new Uint8Array(bytes), { isEvalSupported: false, useSystemFonts: false, verbosity: 0 } as any);
   } catch (e) {
     const n = String((e as any)?.name ?? ""), m = String((e as any)?.message ?? e);
     if (/Password/i.test(n) || /password/i.test(m)) throw new PermanentError("PDF protégé par mot de passe : extraction impossible.");
     throw new PermanentError(`PDF corrompu ou illisible (${n || "erreur"}) : ${m.slice(0, 120)}`);
   }
   try {
+    if (!(pdf.numPages >= 1)) throw new PermanentError("PDF sans aucune page.");
     if (pdf.numPages > LIMITS.maxPdfPages) throw new PermanentError(`PDF trop long : ${pdf.numPages} pages (maximum ${LIMITS.maxPdfPages}).`);
+    // Un PDF sans couche texte (scan) n'est plus refusé : ses pages sont conservées (vides, marquées « scanned »)
+    // et l'analyse les lit visuellement (Gemini reçoit le PDF lui-même).
+    let layouts: ReturnType<typeof reconstructPdfPage>[] = [];
     let texts: string[];
     try {
-      texts = (await extractText(pdf, { mergePages: false })).text as string[];
+      const t0 = Date.now();
+      let detectFonts = true;
+      const raw: { items: PdfItem[]; bold: Set<string> }[] = [];
+      for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+        const page = await pdf.getPage(pageNo);
+        const tc: any = await page.getTextContent();
+        const bold = new Set<string>();
+        // Détection du gras : lecture des opérateurs (coûteuse en CPU) seulement pendant un budget de 6 s ; ensuite on réutilise
+        // les polices déjà résolues du document (identifiants communs à toutes les pages), sans relire les opérateurs.
+        if (detectFonts && Date.now() - t0 < 6_000) {
+          try { await page.getOperatorList(); } catch { detectFonts = false; }
+        }
+        for (const id of Object.keys(tc.styles ?? {})) {
+          try { const f: any = (page as any).commonObjs.get(id); if (f && (f.bold === true || isBoldFontName(f.name))) bold.add(id); } catch { /* police non résolue */ }
+        }
+        raw.push({ items: (tc.items ?? []) as PdfItem[], bold });
+        try { (page as any).cleanup?.(); } catch { /* ignoré */ }
+      }
+      const bodySize = chooseBodySize(raw.map((r) => r.items));
+      layouts = raw.map((r) => reconstructPdfPage(r.items, { bodySize, boldFonts: r.bold }));
+      texts = layouts.map((l) => l.text);
+      if (!texts.some(Boolean)) {
+        // Aucune couche texte exploitable par notre reconstruction : dernier essai avec l'extracteur d'unpdf.
+        const alt = (await extractText(pdf, { mergePages: false })).text as string[];
+        if (alt.some((t) => String(t).trim())) { texts = alt; layouts = []; }
+      }
     } catch (e) {
-      throw new PermanentError(`PDF illisible pendant l'extraction : ${String((e as any)?.message ?? e).slice(0, 120)}`);
+      try { texts = (await extractText(pdf, { mergePages: false })).text as string[]; layouts = []; }
+      catch { throw new PermanentError(`PDF illisible pendant l'extraction : ${String((e as any)?.message ?? e).slice(0, 120)}`); }
     }
     const pages: ExtractedPage[] = [];
-    const empty: number[] = [];
-    let characters = 0;
-    texts.forEach((raw, i) => {
-      const content = clean(raw).replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-      characters += content.length; checkChars(characters);
-      if (!content) { empty.push(i + 1); pages.push({ content: "", chunks: [], metadata: { pdf_page: i + 1, empty: true } }); return; }
-      pages.push({ content, chunks: pack(content.split(/\n\s*\n/), CHUNK_MAX, "\n\n"), metadata: { pdf_page: i + 1 } });
+    const empty: number[] = [], scanned: number[] = [], formulaPages: number[] = [], garbledPages: number[] = [];
+    let characters = 0, headings = 0;
+    texts.forEach((rawText, i) => {
+      const content = clean(rawText).replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      const L = layouts[i];
+      const plain = stripHeadingMarkers(content);
+      characters += plain.length; checkChars(characters);
+      const isScanned = L ? L.scanned : plain.replace(/\s/g, "").length < 25;
+      if (isScanned) scanned.push(i + 1);
+      if (L?.formulaRich) formulaPages.push(i + 1);
+      if (L?.garbledPage) garbledPages.push(i + 1);
+      headings += L?.headings ?? 0;
+      const meta = {
+        pdf_page: i + 1, text_layer: !isScanned, scanned: isScanned, formula_rich: !!L?.formulaRich, garbled: !!L?.garbledPage,
+        headings: L?.headings ?? 0, layout_lines: L?.lines ?? null, positioned_text_items: L?.positioned ?? null,
+      };
+      if (!content) { empty.push(i + 1); pages.push({ content: "", chunks: [], metadata: { ...meta, empty: true } }); return; }
+      pages.push({ content, chunks: pack(plain.split(/\n\s*\n/), CHUNK_MAX, "\n\n"), metadata: meta });
     });
-    if (characters < 20) {
-      throw new PermanentError(`PDF sans texte extractible (${texts.length} page(s)) : document scanné ou composé d'images. L'OCR n'est pas pris en charge.`);
-    }
-    return { pages, characters, details: { pdf_pages: texts.length, empty_pages: empty.slice(0, 100) } };
+    return {
+      pages, characters,
+      details: {
+        pdf_pages: texts.length, empty_pages: empty.slice(0, 100), scanned_pages: scanned.slice(0, 200), formula_pages: formulaPages.slice(0, 200),
+        garbled_pages: garbledPages.slice(0, 200), headings_detected: headings, layout_pages: layouts.length,
+        positioned_text_items: layouts.reduce((n, x) => n + x.positioned, 0),
+        ...(scanned.length ? { vision_required: true } : {}),
+      },
+    };
   } finally {
     try { await (pdf as any).destroy?.(); } catch { /* ressources déjà libérées */ }
   }

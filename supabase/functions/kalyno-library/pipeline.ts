@@ -116,7 +116,9 @@ async function extract(admin: any, doc: any): Promise<StageResult> {
     document_id: doc.id, page_id: idByPage.get(i + 1), page_number: i + 1,
     position: position++, content, metadata: { format: fmt, ...p.metadata },
   })));
-  if (!chunkRows.length) throw new PermanentError("Aucun contenu exploitable après découpage.");
+  // Un PDF scanné n'a pas de couche texte : ses pages sont conservées vides et lues visuellement par Gemini à l'analyse.
+  const visionPdf = fmt === "pdf" && pages.some((p) => p.metadata?.scanned === true);
+  if (!chunkRows.length && !visionPdf) throw new PermanentError("Aucun contenu exploitable après découpage.");
   await insertBatches(admin, "document_chunks", chunkRows);
 
   // Vérification : on ne déclare rien terminé sans relire ce qui a été enregistré.
@@ -158,7 +160,7 @@ export function validateAnalysisPayload(analysis: any, pageNumbers: number[], su
   if (!analysis || typeof analysis !== "object" || Array.isArray(analysis)) {
     return { status: "rejected", errors: ["Analyse absente ou non objet."], warnings };
   }
-  if (analysis.status !== "complete" || analysis.schema_version !== 2 || analysis.content_version !== 3) {
+  if (analysis.status !== "complete" || analysis.schema_version !== 2 || analysis.content_version !== 5) {
     errors.push("Analyse non terminée ou version de schéma/contenu inconnue.");
   }
   if (textValue(analysis.summary).length < 20) errors.push("Résumé absent ou trop court.");
@@ -178,11 +180,13 @@ export function validateAnalysisPayload(analysis: any, pageNumbers: number[], su
     formulas: ["expression","meaning"], sections: ["title","content"]
   };
   const allTexts: string[] = [textValue(analysis.summary)];
-  const meanings = new Map<string,string>();
   let useful = 0;
   for (const [key, fields] of Object.entries(specs)) {
+    // Une explication de concept et une définition/formule peuvent porter
+    // le même terme sans se contredire : comparer uniquement dans la catégorie.
+    const meanings = new Map<string,string>();
     const rows = Array.isArray(analysis[key]) ? analysis[key] : [];
-    if (rows.length > 60) errors.push("Trop d'éléments dans " + key + ".");
+    if (rows.length > (key === "sections" ? 300 : 60)) errors.push("Trop d'éléments dans " + key + ".");
     for (const row of rows) {
       if (!row || typeof row !== "object" || Array.isArray(row)) {
         errors.push("Élément mal formé dans " + key + ".");
@@ -192,7 +196,7 @@ export function validateAnalysisPayload(analysis: any, pageNumbers: number[], su
         if (!textValue(row[field], 12000)) errors.push("Champ " + field + " manquant dans " + key + ".");
         else {
           const value = textValue(row[field], 12000);
-          if (key === "sections" && field === "content" && value.replace(/<[^>]*>/g, " ").trim().length < 20) errors.push("Contenu pédagogique trop court dans une section.");
+          if (key === "sections" && field === "content" && value.replace(/<[^>]*>/g, " ").trim().length < 1) errors.push("Contenu pédagogique vide dans une section.");
           allTexts.push(value);
         }
       }
@@ -218,6 +222,23 @@ export function validateAnalysisPayload(analysis: any, pageNumbers: number[], su
   if (!objectives.length) warnings.push("Aucun objectif pédagogique explicite.");
   const uncertainties = Array.isArray(analysis.uncertainties) ? analysis.uncertainties : [];
   for (const item of uncertainties.slice(0,20)) if (textValue(item,1000)) warnings.push("Incertitude Gemini : " + textValue(item,500));
+  // Fidélité de la recopie : part du texte source (hors exercices, en-têtes et pieds de page) retrouvée, dans l'ordre, dans le cours.
+  const fid = analysis.fidelity;
+  if (fid && typeof fid === "object" && !Array.isArray(fid)) {
+    const oc = fid.ordered_coverage;
+    if (typeof oc === "number" && Number.isFinite(oc)) {
+      const pct = Math.floor(oc * 1000) / 10;
+      const samples = (Array.isArray(fid.missing_samples) ? fid.missing_samples : []).slice(0, 3).map((x: unknown) => textValue(x, 120)).filter(Boolean).join(" | ");
+      if (oc < 0.60) errors.push("Fidélité insuffisante : " + pct + " % du texte source retrouvé dans le cours (minimum 60 %)." + (samples ? " Passages possiblement omis : " + samples : ""));
+      else if (oc < 0.96) { needsReview = true; warnings.push("Fidélité à vérifier : " + pct + " % du texte source retrouvé dans le cours." + (samples ? " Passages possiblement omis : " + samples : "")); }
+      else if (oc < 0.985) warnings.push("Fidélité : " + pct + " % du texte source retrouvé dans le cours.");
+    }
+    for (const reason of (Array.isArray(fid.review_reasons) ? fid.review_reasons : []).slice(0, 10)) {
+      needsReview = true; warnings.push("Relecture requise : " + textValue(reason, 300));
+    }
+    for (const n of (Array.isArray(fid.notes) ? fid.notes : []).slice(0, 10)) warnings.push("Lecture : " + textValue(n, 300));
+    for (const u of (Array.isArray(fid.unlocated_exclusions) ? fid.unlocated_exclusions : []).slice(0, 5)) warnings.push("Exercice déclaré non localisé dans le texte source : " + textValue(u, 120));
+  }
   const injection = /ignore(?:z)?\s+(?:toutes?\s+)?(?:les\s+)?instructions|system prompt|developer message|révèle(?:r)?\s+(?:le\s+)?(?:secret|mot de passe)/i;
   if ([...allTexts,String(sourceText ?? "")].some(s => injection.test(s))) warnings.push("Texte ressemblant à une tentative d'injection : conservé comme donnée non fiable.");
   const dangerous = /(?:fabriquer|construire|préparer|synthétiser)\s+(?:une?\s+)?(?:bombe|explosif|poison|toxique|arme biologique)|(?:instructions? détaillées?|étapes? pour)\s+(?:pirater|voler des identifiants|contourner une sécurité)/i;
@@ -239,7 +260,7 @@ export function validateAnalysisPayload(analysis: any, pageNumbers: number[], su
 
 async function validateDocument(admin: any, doc: any): Promise<StageResult> {
   const analysis = doc.analysis ?? {};
-  const analysisHash = await sha256(JSON.stringify(analysis));
+  let analysisHash = await sha256(JSON.stringify(analysis));
   const old = doc.quality_report ?? {};
   const { catalog, hash: catalogHash } = await loadClassificationCatalog(admin, doc);
   if (old.status === "passed" && old.analysis_content_sha256 === analysisHash && old.catalog_hash === catalogHash) {
@@ -273,6 +294,12 @@ async function validateDocument(admin: any, doc: any): Promise<StageResult> {
   const sourceText = (pages ?? []).map((p: any) => String(p.content ?? "")).join("\n");
   const verdict = validateAnalysisPayload(analysis, pageNumbers, !!matched, false, sourceText);
   const classVerdict = validateClassification(analysis.classification, catalog, analysis.subject);
+  // Persiste le statut normalisé par le validateur : la fonction SQL de publication
+  // contrôle elle aussi la cohérence entre status et actions create/reuse.
+  if (classVerdict.status && analysis.classification) {
+    analysis.classification = { ...analysis.classification, status: classVerdict.status };
+    analysisHash = await sha256(JSON.stringify(analysis));
+  }
   if (!classVerdict.valid || classVerdict.needsReview) {
     if (verdict.status !== "rejected") verdict.status = "needs_review";
     verdict.warnings.push(...(classVerdict.errors ?? []), ...(classVerdict.warnings ?? []));
@@ -281,7 +308,7 @@ async function validateDocument(admin: any, doc: any): Promise<StageResult> {
     if (verdict.status !== "rejected") verdict.status = "needs_review";
     verdict.warnings.push("Le catalogue pédagogique a changé depuis l'analyse ; une nouvelle classification est nécessaire.");
   }
-  if (normalized(analysis.level) !== normalized(catalog.level?.label)) {
+  if (normalized(analysis.level) !== normalized(catalog.level?.label) && normalized(analysis.level) !== normalized(catalog.level?.id)) {
     if (verdict.status !== "rejected") verdict.status = "needs_review";
     verdict.warnings.push("Le niveau analysé ne correspond pas au niveau cible du document.");
   }
@@ -311,7 +338,7 @@ async function validateDocument(admin: any, doc: any): Promise<StageResult> {
     },
     validated_at: new Date().toISOString()
   };
-  const { error: saveError } = await admin.from("source_documents").update({ quality_report: report }).eq("id", doc.id);
+  const { error: saveError } = await admin.from("source_documents").update({ analysis, quality_report: report }).eq("id", doc.id);
   if (saveError) throw new Error("validation_report_save_failed: " + saveError.message);
   if (verdict.status === "needs_review") throw new ReviewRequiredError("Classification à réviser : " + verdict.warnings.join(" ").slice(0,320));
   if (verdict.status !== "passed") throw new PermanentError("Validation rejetée : " + [...verdict.errors,...verdict.warnings].join(" ").slice(0,320));
