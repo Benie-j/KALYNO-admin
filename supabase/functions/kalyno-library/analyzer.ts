@@ -9,7 +9,7 @@ import {
 const MODEL = "gemini-3.5-flash-lite";
 const LIMIT = 700000;
 export const CONTENT_VERSION = 5;
-export const PROMPT_VERSION = "2026-12-04-gemini-3.5-flash-lite-rollback";
+export const PROMPT_VERSION = "2026-12-06-corriges-exclus";
 export const MAX_SECTIONS = 300;
 const SCHEMA_VERSION = 2;
 const MAX_CONTENT = 18000;
@@ -563,7 +563,19 @@ function mathProblem(content: string): string | null {
 }
 
 type NextLesson = { detected: boolean; page: number; title: string; start: string };
-type WResult = { sections: WSection[]; excluded: any[]; figures: any[]; next_lesson: NextLesson; uncertainties: string[] };
+type WResult = { sections: WSection[]; excluded: any[]; figures: any[]; next_lesson: NextLesson; uncertainties: string[]; corrections?: { pages: number[]; text: string }[] };
+
+// Corrigé d'exercice glissé dans une section de cours (« Corrigé », « Correction », « Corrigé de l'exercice 2 »…) : tout le bloc, jusqu'au
+// prochain titre de la section, est retiré du cours. Le motif exige que le mot ouvre un bloc et soit suivi d'une ponctuation, d'un numéro,
+// de la fin du bloc ou de « exercice(s) » : « Correction d'une erreur fréquente » reste du cours.
+const CORRECTION_BLOCK = /<(?:p|h[1-6]|li|div)\b[^>]*>\s*(?:<(?:b|strong|i|em|u)\b[^>]*>\s*)*(?:corrig[ée]s?|corrections?)(?=\s*(?:[:.\-–]|<\/|\d|\s+(?:de\s+l['’]\s*|des\s+|d['’]\s*|du\s+)?(?:exercices?|activit[ée]s?|situations?)\b))/i;
+export function stripCorrections(html: string): { html: string; removed: string } {
+  const m = CORRECTION_BLOCK.exec(html);
+  if (!m) return { html, removed: "" };
+  const next = html.slice(m.index + 1).search(/<h[1-6]\b/i);
+  const end = next === -1 ? html.length : m.index + 1 + next;
+  return { html: html.slice(0, m.index) + html.slice(end), removed: html.slice(m.index, end) };
+}
 export type WState = {
   from: number; to: number; pages: number[]; has_scanned: boolean; state: "pending" | "done" | "skipped";
   step: "transcribe" | "repair" | "verify"; attempts: number; vision: boolean; notes: string[];
@@ -574,10 +586,11 @@ export type GeminiDeps = { apiKey?: string; model?: string; fetcher?: typeof fet
 
 export function normalizeWindowResult(raw: any, w: { from: number; to: number; pages: number[] }): WResult {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("gemini_invalid_schema");
-  const inWin = new Set(w.pages), sections: WSection[] = [];
+  const inWin = new Set(w.pages), sections: WSection[] = [], corrections: { pages: number[]; text: string }[] = [];
   let lastFirst = 0;
   for (const x of Array.isArray(raw.sections) ? raw.sections : []) {
-    const content = sanitizeHtml(str(x?.content, 300000), 200000);
+    const stripped = stripCorrections(sanitizeHtml(str(x?.content, 300000), 200000));
+    const content = stripped.html;
     if (!visibleText(content)) continue;
     const title = str(x?.title, 180);
     if (!title) throw new Error("gemini_window_section_title_missing");
@@ -587,6 +600,7 @@ export function normalizeWindowResult(raw: any, w: { from: number; to: number; p
     if (!pages.length) pages = [lastFirst || w.from];
     if (pages[0] < lastFirst) pages = [lastFirst];
     lastFirst = pages[0];
+    if (stripped.removed) corrections.push({ pages, text: visibleText(stripped.removed) });
     sections.push({ title, parent_title: str(x?.parent_title, 300), summary: str(x?.summary, 1500), content, pages, continues_previous: x?.continues_previous === true });
   }
   const pageOf = (v: unknown) => (inWin.has(Number(v)) ? Number(v) : w.from);
@@ -599,7 +613,7 @@ export function normalizeWindowResult(raw: any, w: { from: number; to: number; p
   const next_lesson: NextLesson = nl.detected === true
     ? { detected: true, page: pageOf(nl.page), title: str(nl.title, 200), start: str(nl.start, 300) || str(nl.title, 200) }
     : { detected: false, page: 0, title: "", start: "" };
-  return { sections, excluded, figures, next_lesson, uncertainties: arr(raw.uncertainties) };
+  return { sections, excluded, figures, next_lesson, uncertainties: arr(raw.uncertainties), corrections };
 }
 
 const fidExclusions = (r: WResult) => [
@@ -742,6 +756,16 @@ export async function analyzeDocument(admin: any, doc: any, deps: GeminiDeps = {
       w.usage.prompt_tokens += out.usage.prompt_tokens; w.usage.output_tokens += out.usage.output_tokens; w.usage.calls++;
       w.attempts++; w.vision = w.vision || vision;
       const res = normalizeWindowResult(out.parsed, w);
+      // Corrigés retirés du cours : on les déclare exclus sur la page source où le mot « Corrigé » figure, pour que la fidélité ne les compte pas.
+      for (const c of res.corrections ?? []) {
+        const tail = wordsOf(c.text).slice(-8).join(" ");
+        for (const p of winPages) {
+          if (p.scanned || !c.pages.includes(p.page)) continue;
+          const pw = wordsOf(p.content);
+          if (!pw.includes("corrige") && !pw.includes("correction")) continue;
+          res.excluded.push({ page: p.page, kind: "corrige", title: "", start: pw.includes("corrige") ? "Corrigé" : "Correction", end: tail });
+        }
+      }
       const textTokens = winPages.filter((p) => !p.scanned).reduce((n, p) => n + wordsOf(p.content).length, 0);
       if (!res.sections.length && !res.excluded.length && !res.next_lesson.detected && textTokens > 60) throw new Error("gemini_window_empty");
       // Pages d’exercices seuls : aucune section de cours n’y est rattachée et au moins un passage y est exclu (exercice, corrigé, évaluation).

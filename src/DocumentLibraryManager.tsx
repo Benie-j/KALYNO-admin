@@ -43,7 +43,7 @@ function normalizedFileType(file: File): string {
 const ACCEPTED = new Set(Object.values(MIME_BY_EXTENSION));
 const STATUS_LABEL: Record<string, string> = {
   uploaded: "Importé", queued: "En attente", extracting: "Extraction",
-  analyzing: "Analyse IA", validating: "Validation", published: "Publié", failed: "Échec"
+  analyzing: "Analyse IA", validating: "Validation", needs_review: "À réviser", published: "Publié", failed: "Échec"
 };
 const STAGE_LABEL: Record<string, string> = {
   extract: "Extraction", analyze: "Analyse IA", validate: "Validation", publish: "Publication"
@@ -195,7 +195,7 @@ export default function DocumentLibraryManager() {
     }
   }
 
-  async function callLibrary(action: "enqueue" | "retry" | "process", documentId?: string) {
+  async function callLibrary(action: "enqueue" | "retry" | "process" | "approve", documentId?: string) {
     setBusy(true); setNotice(null);
     try {
       const { data, error } = await supabase.functions.invoke("kalyno-library", {
@@ -207,7 +207,7 @@ export default function DocumentLibraryManager() {
         const outcomes = Array.isArray(data.results) ? data.results.map((item: any) => `${item.stage ?? "tâche"} : ${item.outcome}`).join(" · ") : "";
         setNotice({ kind: "ok", text: `Worker exécuté : ${data.processed ?? 0} tâche(s). ${outcomes}` });
       } else {
-        setNotice({ kind: "ok", text: action === "retry" ? "Nouvelle tentative mise en file." : "Extraction mise en file." });
+        setNotice({ kind: "ok", text: action === "approve" ? "Approuvé : la publication est en file. Le worker la traite dans la minute." : action === "retry" ? "Nouvelle tentative mise en file." : "Extraction mise en file." });
       }
       await loadDocuments();
       if (selectedId) await loadDetail(selectedId);
@@ -279,6 +279,12 @@ export default function DocumentLibraryManager() {
             {selected.processing_error && <div className="dl-error-box"><AlertCircle size={16}/><span>{selected.processing_error}</span></div>}
             <div className="dl-actions">
               {selected.status === "uploaded" && <button className="primary" disabled={busy} onClick={() => void callLibrary("enqueue", selected.id)}><ListChecks size={15}/> Mettre en file</button>}
+              {selected.status === "needs_review" && (selected.quality_report as any)?.status === "needs_review" && !((selected.quality_report as any)?.errors ?? []).length && (
+                <button className="primary" disabled={busy} onClick={() => {
+                  const warns = (((selected.quality_report as any)?.warnings ?? []) as unknown[]).map(w => `• ${String(w).slice(0, 220)}`).join("\n");
+                  if (window.confirm(`Publier « ${selected.filename} » tel quel ?\n\nAvertissements acceptés :\n${warns || "• aucun"}\n\nLa leçon sera visible dans l'application.`)) void callLibrary("approve", selected.id);
+                }}><CheckCircle2 size={15}/> Approuver et publier</button>
+              )}
               {selected.status === "failed" && <button className="primary" disabled={busy} onClick={() => void callLibrary("retry", selected.id)}><RotateCcw size={15}/> Réessayer</button>}
               {["queued", "extracting", "analyzing", "validating"].includes(selected.status) && <span className="dl-inline-state"><Clock3 size={15}/> En cours ou en attente du worker</span>}
               {selected.status === "published" && <span className="dl-inline-state dl-published"><CheckCircle2 size={15}/> Publication confirmée</span>}

@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
   if (action === "process") return await processJobs(admin);
   if (caller !== "admin") return fail(403, "admin_required", "Action réservée aux administrateurs.");
   if (action === "enqueue" || action === "retry") return await enqueue(admin, body, action === "retry", userId);
+  if (action === "approve") return await approve(admin, body, userId);
   return fail(400, "unknown_action", "Action inconnue.");
 });
 
@@ -116,6 +117,41 @@ async function enqueue(admin: any, body: any, isRetry: boolean, userId: string |
   await admin.from("source_documents").update({ status: "queued", progress: 0, processing_error: null }).eq("id", id);
   await logEvent(admin, id, job.id, stage, isRetry ? "retry_requested" : "enqueued", null, { requested_by: userId });
   return json(200, { ok: true, job_id: job.id, stage });
+}
+
+// Publication manuelle d'un document « à réviser » : l'administrateur a relu les avertissements et décide de publier tel quel.
+// Aucune erreur bloquante n'est ignorée : seules les alertes de validation (fidélité, classification à confirmer) sont acceptées.
+async function approve(admin: any, body: any, userId: string | null) {
+  const id = String(body?.document_id ?? "");
+  if (!UUID.test(id)) return fail(400, "invalid_document", "Identifiant de document invalide.");
+  const { data: doc } = await admin.from("source_documents").select("*").eq("id", id).maybeSingle();
+  if (!doc) return fail(404, "not_found", "Document introuvable.");
+  const qr = doc.quality_report ?? {}, analysis = doc.analysis ?? {};
+  if (doc.status !== "needs_review" || qr.status !== "needs_review") {
+    return fail(409, "invalid_state", `Statut « ${doc.status} » : seul un document « à réviser » peut être approuvé.`);
+  }
+  if (Array.isArray(qr.errors) && qr.errors.length) return fail(409, "has_errors", "Le rapport de validation contient des erreurs : elles doivent être corrigées avant publication.");
+  if (analysis.status !== "complete" || qr.analysis_sha256 !== analysis.input_sha256) {
+    return fail(409, "stale_validation", "L'analyse a changé depuis la validation : relance le traitement avant de publier.");
+  }
+  const { count: active } = await admin.from("document_processing_jobs").select("id", { count: "exact", head: true })
+    .eq("document_id", id).in("state", ["queued", "running"]);
+  if ((active ?? 0) > 0) return fail(409, "already_queued", "Un traitement est déjà en attente pour ce document.");
+  const approval = { by: userId, at: new Date().toISOString(), warnings: (Array.isArray(qr.warnings) ? qr.warnings : []).slice(0, 10) };
+  const { error: upErr } = await admin.from("source_documents")
+    .update({ quality_report: { ...qr, status: "passed", manual_approval: approval }, status: "queued", processing_error: null })
+    .eq("id", id).eq("status", "needs_review");
+  if (upErr) return fail(500, "approve_failed", short(upErr));
+  const cfg = await settings(admin);
+  const { data: job, error } = await admin.from("document_processing_jobs")
+    .insert({ document_id: id, stage: "publish", max_attempts: cfg.maxAttempts }).select("id").single();
+  if (error) {
+    await admin.from("source_documents").update({ quality_report: qr, status: "needs_review", processing_error: doc.processing_error ?? null }).eq("id", id);
+    if (error.code === "23505") return fail(409, "already_queued", "Un traitement est déjà en attente pour ce document.");
+    return fail(500, "enqueue_failed", short(error));
+  }
+  await logEvent(admin, id, job.id, "publish", "approved_by_admin", null, { approved_by: userId, warnings: approval.warnings.length });
+  return json(200, { ok: true, job_id: job.id, stage: "publish" });
 }
 
 async function processJobs(admin: any) {
