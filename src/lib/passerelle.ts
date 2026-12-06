@@ -103,11 +103,12 @@ export function sortByRecent<T extends { createdAt: string | null }>(items: T[])
 export const VIEWER_HASH_KEY = "pdf";
 const SIGNED_PATH_PREFIX = `/storage/v1/object/sign/${PASSERELLE_BUCKET}/`;
 
-export function buildViewerLink(appOrigin: string, signedUrl: string): string {
-  return `${appOrigin.replace(/\/+$/, "")}/#${VIEWER_HASH_KEY}=${encodeURIComponent(signedUrl)}`;
+export function buildViewerLink(appOrigin: string, signedUrl: string, page?: number): string {
+  const pageParam = page && page > 0 ? `&page=${Math.floor(page)}` : "";
+  return `${appOrigin.replace(/\/+$/, "")}/#${VIEWER_HASH_KEY}=${encodeURIComponent(signedUrl)}${pageParam}`;
 }
 
-export type ViewerTarget = { ok: true; url: string; expiresAtMs: number | null } | { ok: false; reason: string };
+export type ViewerTarget = { ok: true; url: string; expiresAtMs: number | null; page: number | null } | { ok: false; reason: string };
 
 /** Date d'expiration lue dans le jeton de l'URL signée (lecture seule, la signature n'est pas vérifiée ici). */
 export function signedUrlExpiry(signedUrl: string): number | null {
@@ -128,11 +129,12 @@ export function signedUrlExpiry(signedUrl: string): number | null {
  * elle ne peut pas servir à afficher un fichier quelconque sous le domaine de l'admin.
  */
 export function parseViewerHash(hash: string, supabaseUrl: string): ViewerTarget {
-  const prefix = `#${VIEWER_HASH_KEY}=`;
-  if (!hash.startsWith(prefix)) return { ok: false, reason: "Aucun lien de document." };
+  if (!hash.startsWith(`#${VIEWER_HASH_KEY}=`)) return { ok: false, reason: "Aucun lien de document." };
+  let params: URLSearchParams;
   let target: URL;
   try {
-    target = new URL(decodeURIComponent(hash.slice(prefix.length)));
+    params = new URLSearchParams(hash.slice(1));
+    target = new URL(params.get(VIEWER_HASH_KEY) ?? "");
   } catch {
     return { ok: false, reason: "Lien de document illisible." };
   }
@@ -141,5 +143,36 @@ export function parseViewerHash(hash: string, supabaseUrl: string): ViewerTarget
   if (target.protocol !== "https:" || target.origin !== allowed.origin || !target.pathname.startsWith(SIGNED_PATH_PREFIX) || !target.searchParams.get("token")) {
     return { ok: false, reason: "Ce lien ne correspond pas à un document de la passerelle." };
   }
-  return { ok: true, url: target.toString(), expiresAtMs: signedUrlExpiry(target.toString()) };
+  const rawPage = params.get("page");
+  const page = rawPage !== null && /^[1-9]\d{0,3}$/.test(rawPage) ? Number(rawPage) : null;
+  return { ok: true, url: target.toString(), expiresAtMs: signedUrlExpiry(target.toString()), page };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pages en images PNG
+// ---------------------------------------------------------------------------------------------
+
+/** Grand côté maximal d'une page exportée : lisible à l'écran et accepté tel quel par les outils d'analyse d'image. */
+export const PNG_MAX_SIDE = 1568;
+export const MAX_EXPORT_PAGES = 60;
+export const PAGES_FOLDER = `${PASSERELLE_PREFIX}/pages`;
+
+/** Échelle pdf.js (page à 72 dpi = 1) donnant au grand côté PNG_MAX_SIDE, sans agrandir au-delà de 3×. */
+export function pngScale(widthPts: number, heightPts: number): number {
+  const longest = Math.max(widthPts, heightPts);
+  return longest > 0 ? Math.min(3, PNG_MAX_SIDE / longest) : 1;
+}
+
+export function pageFileName(pageNumber: number): string {
+  return `page-${String(Math.max(1, Math.floor(pageNumber))).padStart(3, "0")}.png`;
+}
+
+/** Dossier d'export des pages d'un document : passerelle/pages/<admin>/<horodatage>-<nom>/ */
+export function pagesFolder(adminId: string, documentName: string, nowMs: number): string {
+  return `${PAGES_FOLDER}/${adminId}/${nowMs}-${safeFileName(documentName).replace(/\.pdf$/i, "")}`;
+}
+
+/** Garde-fou avant suppression : seuls les PNG du dossier d'export de passerelle peuvent être supprimés d'ici. */
+export function isDeletablePagePath(path: string): boolean {
+  return path.startsWith(`${PAGES_FOLDER}/`) && path.endsWith(".png") && !path.includes("..");
 }

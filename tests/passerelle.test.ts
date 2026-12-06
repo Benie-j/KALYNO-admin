@@ -122,3 +122,45 @@ test("la page d'affichage refuse tout ce qui n'est pas une URL signée de ce pro
   assert.equal(parseViewerHash("#pdf=%E0%A4%A", SUPABASE).ok, false);
   assert.equal(parseViewerHash(`#pdf=${encodeURIComponent(signed)}`, "").ok, false);
 });
+
+import { MAX_EXPORT_PAGES, PNG_MAX_SIDE, isDeletablePagePath, pageFileName, pagesFolder, pngScale } from "../src/lib/passerelle.ts";
+
+test("lien d'affichage d'une seule page : le numéro de page est relu, les valeurs invalides sont ignorées", () => {
+  const link = buildViewerLink("https://admin.example.org", signed, 3);
+  assert.ok(link.endsWith("&page=3"));
+  const parsed = parseViewerHash(link.slice(link.indexOf("#")), SUPABASE);
+  assert.equal(parsed.ok && parsed.page, 3);
+  assert.equal(parsed.ok && parsed.url, signed);
+  const all = parseViewerHash(buildViewerLink("https://admin.example.org", signed).replace(/^[^#]*/, ""), SUPABASE);
+  assert.equal(all.ok && all.page, null);
+  for (const bad of ["0", "-2", "abc", "1e3", "12345", "3.5", ""]) {
+    const r = parseViewerHash(`#pdf=${encodeURIComponent(signed)}&page=${bad}`, SUPABASE);
+    assert.equal(r.ok && r.page, null, `page=${bad}`);
+  }
+});
+
+test("échelle PNG : grand côté ramené à 1568 px, jamais plus de 3×", () => {
+  const a4 = pngScale(595, 842);
+  assert.ok(Math.round(842 * a4) <= PNG_MAX_SIDE && Math.round(842 * a4) >= PNG_MAX_SIDE - 1);
+  assert.equal(pngScale(100, 100), 3);
+  assert.equal(pngScale(0, 0), 1);
+  assert.ok(pngScale(5000, 3000) < 1);
+});
+
+test("fichiers de pages : noms triables et dossier d'export sous passerelle/pages", () => {
+  assert.equal(pageFileName(1), "page-001.png");
+  assert.equal(pageFileName(42), "page-042.png");
+  assert.equal(pageFileName(0), "page-001.png");
+  const folder = pagesFolder("admin-1", "Leçon Thalès.pdf", 1700000000000);
+  assert.equal(folder, "passerelle/pages/admin-1/1700000000000-Lecon_Thales");
+  assert.equal(MAX_EXPORT_PAGES, 60);
+});
+
+test("suppression : seuls les PNG du dossier d'export de passerelle sont supprimables", () => {
+  assert.equal(isDeletablePagePath("passerelle/pages/a/1-x/page-001.png"), true);
+  assert.equal(isDeletablePagePath("passerelle/a/1-cours.pdf"), false);
+  assert.equal(isDeletablePagePath("5f2ea531-b0fa/doc.pdf"), false);
+  assert.equal(isDeletablePagePath("figures/doc/p1.png"), false);
+  assert.equal(isDeletablePagePath("passerelle/pages/../../figures/x.png"), false);
+  assert.equal(isDeletablePagePath("passerelle/pages/a/1-x/notes.txt"), false);
+});

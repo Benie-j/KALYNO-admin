@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertCircle, CheckCircle2, ChevronRight, Clock3, Copy, ExternalLink, FileText, Link2, Loader2, RefreshCw, Search,
-  ShieldCheck, UploadCloud, XCircle
+  AlertCircle, CheckCircle2, ChevronRight, Clock3, Copy, ExternalLink, FileText, Image as ImageIcon, Link2, Loader2, RefreshCw, Search,
+  ShieldCheck, Trash2, UploadCloud, XCircle
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import {
-  PASSERELLE_BUCKET, SIGNED_URL_SECONDS, type PdfEntry, buildViewerLink, displayNameFromPath, formatSize, hasPdfSignature,
-  isExpired, isPdfName, matchesQuery, originOfPath, passerellePath, remainingLabel, sortByRecent, validatePdfFile
+  MAX_EXPORT_PAGES, PASSERELLE_BUCKET, PNG_MAX_SIDE, SIGNED_URL_SECONDS, type PdfEntry, buildViewerLink, displayNameFromPath, formatSize,
+  hasPdfSignature, isDeletablePagePath, isExpired, isPdfName, matchesQuery, originOfPath, pageFileName, pagesFolder, passerellePath,
+  remainingLabel, sortByRecent, validatePdfFile
 } from "./lib/passerelle";
+import { renderPdfPagesToPng } from "./lib/pdfPagesToPng";
 import "./passerelle.css";
 
 type Notice = { kind: "ok" | "error"; text: string } | null;
 type Signed = { path: string; url: string; expiresAt: number };
+type PageRow = { number: number; path: string; url: string };
+type PageSet = { pdfPath: string; rows: PageRow[]; expiresAt: number; total: number };
 
 const ORIGIN_LABEL: Record<PdfEntry["origin"], string> = {
   library: "Bibliothèque", passerelle: "Passerelle", bucket: "Bucket"
@@ -51,6 +55,9 @@ export default function PasserelleManager() {
   const [signed, setSigned] = useState<Signed | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [copied, setCopied] = useState<"" | "view" | "direct">("");
+  const [pageSet, setPageSet] = useState<PageSet | null>(null);
+  const [exportProgress, setExportProgress] = useState<{ done: number; total: number } | null>(null);
+  const [copiedPageNo, setCopiedPageNo] = useState<number>(-1);
   const viewInput = useRef<HTMLInputElement>(null);
   const directInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -82,12 +89,13 @@ export default function PasserelleManager() {
 
   // Compte à rebours de l'URL signée ; l'URL est effacée de l'écran dès qu'elle a expiré.
   useEffect(() => {
-    if (!signed) return;
+    if (!signed && !pageSet) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [signed]);
+  }, [signed, pageSet]);
   useEffect(() => { if (signed && isExpired(signed.expiresAt, now)) setSigned(null); }, [signed, now]);
-  useEffect(() => () => setSigned(null), []);
+  useEffect(() => { if (pageSet && isExpired(pageSet.expiresAt, now)) setPageSet(current => current ? { ...current, rows: current.rows.map(row => ({ ...row, url: "" })) } : current); }, [pageSet, now]);
+  useEffect(() => () => { setSigned(null); setPageSet(null); }, []);
 
   const visible = useMemo(() => entries.filter(entry => matchesQuery(entry, query)), [entries, query]);
   const selected = entries.find(entry => entry.path === selectedPath) ?? null;
@@ -97,6 +105,7 @@ export default function PasserelleManager() {
     setSelectedPath(path);
     setSigned(null);
     setCopied("");
+    setPageSet(null);
   }
 
   async function uploadLocalFile() {
@@ -140,6 +149,83 @@ export default function PasserelleManager() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function signPageRows(paths: Array<{ number: number; path: string }>): Promise<PageRow[]> {
+    const { data, error } = await supabase.storage.from(PASSERELLE_BUCKET).createSignedUrls(paths.map(item => item.path), SIGNED_URL_SECONDS);
+    if (error || !data) throw error ?? new Error("URLs signées non fournies.");
+    return paths.map((item, index) => {
+      const entry = data[index];
+      if (!entry?.signedUrl) throw new Error(`Page ${item.number} : URL signée non fournie.`);
+      return { number: item.number, path: item.path, url: entry.signedUrl };
+    });
+  }
+
+  /** Rend chaque page du PDF en PNG dans le navigateur, l'envoie dans passerelle/pages/… (bucket privé) et signe une URL par page. */
+  async function exportPagesAsPng() {
+    if (!selected) return;
+    setBusy(true); setNotice(null); setPageSet(null); setExportProgress({ done: 0, total: 0 });
+    try {
+      const { data: file, error: downloadError } = await supabase.storage.from(PASSERELLE_BUCKET).download(selected.path);
+      if (downloadError || !file) throw downloadError ?? new Error("Téléchargement du PDF impossible.");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) throw new Error("Session administrateur introuvable.");
+      const folder = pagesFolder(userData.user.id, selected.name, Date.now());
+      const stored: Array<{ number: number; path: string }> = [];
+      const { total, rendered } = await renderPdfPagesToPng(bytes, async page => {
+        const path = `${folder}/${pageFileName(page.number)}`;
+        const { error } = await supabase.storage.from(PASSERELLE_BUCKET).upload(path, page.blob, { contentType: "image/png", upsert: false });
+        if (error) throw error;
+        stored.push({ number: page.number, path });
+        setExportProgress({ done: stored.length, total: Math.min(page.total, MAX_EXPORT_PAGES) });
+      }, { maxPages: MAX_EXPORT_PAGES });
+      const rows = await signPageRows(stored);
+      const issuedAt = Date.now();
+      setNow(issuedAt);
+      setPageSet({ pdfPath: selected.path, rows, expiresAt: issuedAt + SIGNED_URL_SECONDS * 1000, total });
+      setNotice({ kind: "ok", text: rendered < total
+        ? `${rendered} pages sur ${total} exportées (limite de ${MAX_EXPORT_PAGES} pages par export).`
+        : `${rendered} page${rendered > 1 ? "s" : ""} exportée${rendered > 1 ? "s" : ""} en PNG.` });
+    } catch (error) {
+      setNotice({ kind: "error", text: `Export impossible : ${errText(error)}` });
+    } finally {
+      setBusy(false); setExportProgress(null);
+    }
+  }
+
+  async function resignPages() {
+    if (!pageSet) return;
+    setBusy(true); setNotice(null);
+    try {
+      const rows = await signPageRows(pageSet.rows.map(({ number, path }) => ({ number, path })));
+      const issuedAt = Date.now();
+      setNow(issuedAt);
+      setPageSet({ ...pageSet, rows, expiresAt: issuedAt + SIGNED_URL_SECONDS * 1000 });
+    } catch (error) {
+      setNotice({ kind: "error", text: `Liens non régénérés : ${errText(error)}` });
+    } finally { setBusy(false); }
+  }
+
+  async function deletePages() {
+    if (!pageSet) return;
+    const paths = pageSet.rows.map(row => row.path).filter(isDeletablePagePath);
+    if (!paths.length || !window.confirm(`Supprimer ${paths.length} image(s) PNG du bucket ? Les liens deviendront inutilisables.`)) return;
+    setBusy(true); setNotice(null);
+    try {
+      const { error } = await supabase.storage.from(PASSERELLE_BUCKET).remove(paths);
+      if (error) throw error;
+      setPageSet(null);
+      setNotice({ kind: "ok", text: "Images supprimées du bucket." });
+    } catch (error) {
+      setNotice({ kind: "error", text: `Suppression impossible : ${errText(error)}` });
+    } finally { setBusy(false); }
+  }
+
+  async function copyText(text: string, pageNumber: number) {
+    try { await navigator.clipboard.writeText(text); } catch { window.prompt("Copie ce texte :", text); return; }
+    setCopiedPageNo(pageNumber);
+    window.setTimeout(() => setCopiedPageNo(-1), 2200);
   }
 
   async function copyUrl(kind: "view" | "direct") {
@@ -237,6 +323,32 @@ export default function PasserelleManager() {
                 <button onClick={() => void copyUrl("direct")}>{copied === "direct" ? <CheckCircle2 size={15}/> : <Copy size={15}/>} {copied === "direct" ? "Copiée" : "Copier"}</button>
               </div>
             </div>}
+
+            <div className="ps-pages-panel">
+              <div className="ps-signed-head"><strong>Pages en images PNG</strong>
+                {pageSet && pageSet.rows[0]?.url && <span className="ps-timer"><Clock3 size={13}/> expirent dans {remainingLabel(pageSet.expiresAt, now)}</span>}</div>
+              <p className="ps-hint">Chaque page devient un fichier PNG (grand côté {PNG_MAX_SIDE} px) avec sa propre URL de 15 minutes : lisible seule, sans JavaScript. {MAX_EXPORT_PAGES} pages maximum par export.</p>
+              <div className="dl-actions">
+                <button onClick={() => void exportPagesAsPng()} disabled={busy}>
+                  {busy && exportProgress ? <Loader2 className="dl-spin" size={15}/> : <ImageIcon size={15}/>}
+                  {exportProgress ? ` Export… ${exportProgress.done}${exportProgress.total ? ` / ${exportProgress.total}` : ""}` : pageSet && pageSet.pdfPath === selected.path ? " Refaire l'export" : " Exporter les pages en PNG"}
+                </button>
+              </div>
+              {pageSet && pageSet.pdfPath === selected.path && (pageSet.rows[0]?.url ? <>
+                <ul className="ps-page-list">{pageSet.rows.map(row => (
+                  <li key={row.path}><span>Page {row.number}</span>
+                    <button onClick={() => void copyText(row.url, row.number)}>{copiedPageNo === row.number ? <CheckCircle2 size={13}/> : <Copy size={13}/>} {copiedPageNo === row.number ? "Copiée" : "Copier l'URL"}</button>
+                    <a href={row.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13}/> Ouvrir</a></li>))}
+                </ul>
+                <div className="dl-actions">
+                  <button onClick={() => void copyText(pageSet.rows.map(row => row.url).join("\n"), 0)}>{copiedPageNo === 0 ? <CheckCircle2 size={15}/> : <Copy size={15}/>} {copiedPageNo === 0 ? "Copiées" : "Copier toutes les URLs"}</button>
+                  <button onClick={() => void deletePages()} disabled={busy}><Trash2 size={15}/> Supprimer les images</button>
+                </div></> : <div className="dl-actions">
+                  <span className="dl-inline-state">Liens expirés.</span>
+                  <button className="primary" onClick={() => void resignPages()} disabled={busy}><Link2 size={15}/> Régénérer les liens</button>
+                  <button onClick={() => void deletePages()} disabled={busy}><Trash2 size={15}/> Supprimer les images</button>
+                </div>)}
+            </div>
 
             <div className="ps-security"><ShieldCheck size={16}/><span>Le bucket reste privé. Ces liens donnent accès à ce seul PDF, uniquement pendant 15 minutes : quiconque les possède peut le lire jusqu'à leur expiration. Ne les publie pas.</span></div>
           </>}
