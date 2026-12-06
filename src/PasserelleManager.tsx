@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertCircle, CheckCircle2, ChevronRight, Clock3, Copy, FileText, Link2, Loader2, RefreshCw, Search,
+  AlertCircle, CheckCircle2, ChevronRight, Clock3, Copy, ExternalLink, FileText, Link2, Loader2, RefreshCw, Search,
   ShieldCheck, UploadCloud, XCircle
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import {
-  PASSERELLE_BUCKET, SIGNED_URL_SECONDS, type PdfEntry, displayNameFromPath, formatSize, hasPdfSignature,
+  PASSERELLE_BUCKET, SIGNED_URL_SECONDS, type PdfEntry, buildViewerLink, displayNameFromPath, formatSize, hasPdfSignature,
   isExpired, isPdfName, matchesQuery, originOfPath, passerellePath, remainingLabel, sortByRecent, validatePdfFile
 } from "./lib/passerelle";
 import "./passerelle.css";
@@ -50,8 +50,9 @@ export default function PasserelleManager() {
   const [localFile, setLocalFile] = useState<File | null>(null);
   const [signed, setSigned] = useState<Signed | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const [copied, setCopied] = useState(false);
-  const urlInput = useRef<HTMLInputElement>(null);
+  const [copied, setCopied] = useState<"" | "view" | "direct">("");
+  const viewInput = useRef<HTMLInputElement>(null);
+  const directInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async (keepSelection = true) => {
@@ -95,7 +96,7 @@ export default function PasserelleManager() {
   function select(path: string) {
     setSelectedPath(path);
     setSigned(null);
-    setCopied(false);
+    setCopied("");
   }
 
   async function uploadLocalFile() {
@@ -127,7 +128,7 @@ export default function PasserelleManager() {
 
   async function generateUrl() {
     if (!selected) return;
-    setBusy(true); setNotice(null); setCopied(false);
+    setBusy(true); setNotice(null); setCopied("");
     try {
       const { data, error } = await supabase.storage.from(PASSERELLE_BUCKET).createSignedUrl(selected.path, SIGNED_URL_SECONDS);
       if (error || !data?.signedUrl) throw error ?? new Error("URL signée non fournie.");
@@ -141,19 +142,20 @@ export default function PasserelleManager() {
     }
   }
 
-  async function copyUrl() {
+  async function copyUrl(kind: "view" | "direct") {
     if (!activeSigned) return;
+    const text = kind === "view" ? buildViewerLink(window.location.origin, activeSigned.url) : activeSigned.url;
     try {
-      await navigator.clipboard.writeText(activeSigned.url);
+      await navigator.clipboard.writeText(text);
     } catch {
       // Repli (contexte non sécurisé, WebView mobile) : sélection du champ puis copie.
-      const input = urlInput.current;
-      if (!input) { setNotice({ kind: "error", text: "Copie impossible : sélectionne l'URL manuellement." }); return; }
+      const input = kind === "view" ? viewInput.current : directInput.current;
+      if (!input) { setNotice({ kind: "error", text: "Copie impossible : sélectionne le lien manuellement." }); return; }
       input.focus(); input.select();
-      if (!document.execCommand("copy")) { setNotice({ kind: "error", text: "Copie impossible : sélectionne l'URL manuellement." }); return; }
+      if (!document.execCommand("copy")) { setNotice({ kind: "error", text: "Copie impossible : sélectionne le lien manuellement." }); return; }
     }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2500);
+    setCopied(kind);
+    window.setTimeout(() => setCopied(""), 2500);
   }
 
   return (
@@ -221,14 +223,22 @@ export default function PasserelleManager() {
             </div>
 
             {activeSigned && <div className="ps-signed">
-              <div className="ps-signed-head"><strong>URL signée</strong><span className="ps-timer"><Clock3 size={13}/> expire dans {remainingLabel(activeSigned.expiresAt, now)}</span></div>
+              <div className="ps-signed-head"><strong>Lien d'affichage (navigateur)</strong><span className="ps-timer"><Clock3 size={13}/> expire dans {remainingLabel(activeSigned.expiresAt, now)}</span></div>
+              <p className="ps-hint">Ouvre le PDF page par page directement dans le navigateur, y compris sur Android où un lien PDF simple se télécharge.</p>
               <div className="ps-signed-row">
-                <input ref={urlInput} readOnly value={activeSigned.url} onFocus={event => event.currentTarget.select()} aria-label="URL signée"/>
-                <button className="primary" onClick={() => void copyUrl()}>{copied ? <CheckCircle2 size={15}/> : <Copy size={15}/>} {copied ? "Copiée" : "Copier"}</button>
+                <input ref={viewInput} readOnly value={buildViewerLink(window.location.origin, activeSigned.url)} onFocus={event => event.currentTarget.select()} aria-label="Lien d'affichage"/>
+                <button className="primary" onClick={() => void copyUrl("view")}>{copied === "view" ? <CheckCircle2 size={15}/> : <Copy size={15}/>} {copied === "view" ? "Copié" : "Copier"}</button>
+                <a className="ps-open" href={buildViewerLink(window.location.origin, activeSigned.url)} target="_blank" rel="noopener noreferrer"><ExternalLink size={15}/> Ouvrir</a>
+              </div>
+              <div className="ps-signed-head ps-second"><strong>URL directe du PDF</strong></div>
+              <p className="ps-hint">Le fichier brut, pour un outil ou un assistant qui lit les PDF par URL.</p>
+              <div className="ps-signed-row">
+                <input ref={directInput} readOnly value={activeSigned.url} onFocus={event => event.currentTarget.select()} aria-label="URL directe du PDF"/>
+                <button onClick={() => void copyUrl("direct")}>{copied === "direct" ? <CheckCircle2 size={15}/> : <Copy size={15}/>} {copied === "direct" ? "Copiée" : "Copier"}</button>
               </div>
             </div>}
 
-            <div className="ps-security"><ShieldCheck size={16}/><span>Le bucket reste privé. Cette URL donne accès à ce seul PDF, uniquement pendant 15 minutes : quiconque la possède peut le lire jusqu'à son expiration. Ne la publie pas.</span></div>
+            <div className="ps-security"><ShieldCheck size={16}/><span>Le bucket reste privé. Ces liens donnent accès à ce seul PDF, uniquement pendant 15 minutes : quiconque les possède peut le lire jusqu'à leur expiration. Ne les publie pas.</span></div>
           </>}
         </div>
       </div>

@@ -93,3 +93,53 @@ export function matchesQuery(entry: Pick<PdfEntry, "name" | "path">, query: stri
 export function sortByRecent<T extends { createdAt: string | null }>(items: T[]): T[] {
   return [...items].sort((a, b) => (Date.parse(b.createdAt ?? "") || 0) - (Date.parse(a.createdAt ?? "") || 0));
 }
+
+// ---------------------------------------------------------------------------------------------
+// Lien d'affichage : une page de l'admin affiche le PDF dans le navigateur (utile sur Android, où le
+// navigateur télécharge un PDF au lieu de l'afficher). L'URL signée voyage dans le fragment (#pdf=…) :
+// il n'est envoyé à aucun serveur et n'apparaît pas dans l'en-tête Referer.
+// ---------------------------------------------------------------------------------------------
+
+export const VIEWER_HASH_KEY = "pdf";
+const SIGNED_PATH_PREFIX = `/storage/v1/object/sign/${PASSERELLE_BUCKET}/`;
+
+export function buildViewerLink(appOrigin: string, signedUrl: string): string {
+  return `${appOrigin.replace(/\/+$/, "")}/#${VIEWER_HASH_KEY}=${encodeURIComponent(signedUrl)}`;
+}
+
+export type ViewerTarget = { ok: true; url: string; expiresAtMs: number | null } | { ok: false; reason: string };
+
+/** Date d'expiration lue dans le jeton de l'URL signée (lecture seule, la signature n'est pas vérifiée ici). */
+export function signedUrlExpiry(signedUrl: string): number | null {
+  try {
+    const token = new URL(signedUrl).searchParams.get("token");
+    const payload = token?.split(".")[1];
+    if (!payload) return null;
+    const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(payload.length / 4) * 4, "="));
+    const exp = Number((JSON.parse(json) as { exp?: unknown }).exp);
+    return Number.isFinite(exp) ? exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lit le fragment `#pdf=<url signée>`. La page n'accepte QUE une URL signée de ce projet pour le bucket « kalyno-documents » :
+ * elle ne peut pas servir à afficher un fichier quelconque sous le domaine de l'admin.
+ */
+export function parseViewerHash(hash: string, supabaseUrl: string): ViewerTarget {
+  const prefix = `#${VIEWER_HASH_KEY}=`;
+  if (!hash.startsWith(prefix)) return { ok: false, reason: "Aucun lien de document." };
+  let target: URL;
+  try {
+    target = new URL(decodeURIComponent(hash.slice(prefix.length)));
+  } catch {
+    return { ok: false, reason: "Lien de document illisible." };
+  }
+  let allowed: URL;
+  try { allowed = new URL(supabaseUrl); } catch { return { ok: false, reason: "Configuration Supabase absente." }; }
+  if (target.protocol !== "https:" || target.origin !== allowed.origin || !target.pathname.startsWith(SIGNED_PATH_PREFIX) || !target.searchParams.get("token")) {
+    return { ok: false, reason: "Ce lien ne correspond pas à un document de la passerelle." };
+  }
+  return { ok: true, url: target.toString(), expiresAtMs: signedUrlExpiry(target.toString()) };
+}

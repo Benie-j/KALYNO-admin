@@ -87,3 +87,38 @@ test("tri : plus récents d'abord, dates inconnues en dernier", () => {
   ]);
   assert.deepEqual(sorted.map(x => x.id), ["c", "a", "b"]);
 });
+
+import { buildViewerLink, parseViewerHash, signedUrlExpiry } from "../src/lib/passerelle.ts";
+
+const SUPABASE = "https://projet.supabase.co";
+// Jeton de test : en-tête.charge.signature, charge = {"exp": 1796000000}
+const token = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ exp: 1796000000 })).toString("base64url")}.sig`;
+const signed = `${SUPABASE}/storage/v1/object/sign/kalyno-documents/passerelle/u/1-cours.pdf?token=${token}`;
+
+test("lien d'affichage : l'URL signée voyage dans le fragment et se relit à l'identique", () => {
+  const link = buildViewerLink("https://admin.example.org/", signed);
+  assert.ok(link.startsWith("https://admin.example.org/#pdf="));
+  const hash = link.slice(link.indexOf("#"));
+  const parsed = parseViewerHash(hash, SUPABASE);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.ok && parsed.url, signed);
+});
+
+test("date d'expiration lue dans le jeton de l'URL signée", () => {
+  assert.equal(signedUrlExpiry(signed), 1796000000 * 1000);
+  assert.equal(signedUrlExpiry(`${SUPABASE}/x`), null);
+  assert.equal(signedUrlExpiry("pas une url"), null);
+});
+
+test("la page d'affichage refuse tout ce qui n'est pas une URL signée de ce projet pour le bucket", () => {
+  const refus = (url: string) => parseViewerHash(`#pdf=${encodeURIComponent(url)}`, SUPABASE).ok === false;
+  assert.ok(refus("https://autre-site.example/fichier.pdf"));
+  assert.ok(refus(`${SUPABASE}/storage/v1/object/public/kalyno-documents/a.pdf`));
+  assert.ok(refus(`${SUPABASE}/storage/v1/object/sign/autre-bucket/a.pdf?token=${token}`));
+  assert.ok(refus(`${SUPABASE}/storage/v1/object/sign/kalyno-documents/a.pdf`));
+  assert.ok(refus(`http://projet.supabase.co/storage/v1/object/sign/kalyno-documents/a.pdf?token=${token}`));
+  assert.ok(refus("https://projet.supabase.co.pirate.example/storage/v1/object/sign/kalyno-documents/a.pdf?token=x"));
+  assert.equal(parseViewerHash("#autre=1", SUPABASE).ok, false);
+  assert.equal(parseViewerHash("#pdf=%E0%A4%A", SUPABASE).ok, false);
+  assert.equal(parseViewerHash(`#pdf=${encodeURIComponent(signed)}`, "").ok, false);
+});
