@@ -89,6 +89,7 @@ export function htmlToPlain(html: string): string {
     .replace(/\\/g, " ").replace(/\$/g, " ");
 }
 
+const INSTITUTION_BANNER = /(?:[eé]cole\s+num[eé]rique|minist[eè]re\s+de\s+l.\s*[eé]ducation|[eé]ducation\s+nationale)/i;
 const runningKey = (line: string) => fold(line).replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
 
 // Lignes courantes (en-têtes, pieds de page, numéros) : présentes sur beaucoup de pages, jamais du cours.
@@ -129,7 +130,10 @@ export function pageTokens(page: PageInfo, running: Set<string>): { toks: Tok[];
     if (!line) return;
     // Les lignes courantes restent dans les jetons (pour localiser les exercices dont le titre « Exercice 2 » se répète d'une page à
     // l'autre) mais sont marquées : elles sont retirées de la source après le traitement des exclusions.
-    const run = PAGE_NO_LINE.test(line) || running.has(runningKey(line));
+    // Bandeau institutionnel en tête de la première page (« 3ème CÔTE D'IVOIRE – ÉCOLE NUMÉRIQUE ») : présent une seule fois, donc non détecté
+    // comme ligne courante, mais ce n'est jamais du cours.
+    const banner = page.page === 1 && lines.length < 3 && line.length <= 90 && INSTITUTION_BANNER.test(line);
+    const run = PAGE_NO_LINE.test(line) || running.has(runningKey(line)) || banner;
     const idx = lines.push(line) - 1;
     for (const w of wordsOf(line)) toks.push({ t: w, line: idx, heading, run });
   });
