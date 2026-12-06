@@ -1,0 +1,16 @@
+/* Rubrique « Passerelle » : réutilise les classes .dl-* de la bibliothèque ; seuls les éléments propres sont définis ici. */
+.ps-upload-grid{display:grid;grid-template-columns:minmax(220px,1fr) auto;align-items:end;gap:12px;margin-top:16px}
+.ps-search{display:flex;align-items:center;gap:8px;height:38px;margin-bottom:10px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--muted)}
+.ps-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:12px;color:#26334d}
+.ps-list{max-height:520px;overflow:auto}
+.ps-path{display:flex;flex-direction:column;gap:5px;margin-top:14px;padding:10px 12px;border-radius:10px;background:#f6f8fc;border:1px solid var(--line)}
+.ps-path span{font-size:10px;font-weight:700;color:var(--muted)}.ps-path code{font-size:11px;overflow-wrap:anywhere;color:#34415c}
+.ps-signed{margin-top:6px;padding:12px;border:1px solid #b7e5d1;border-radius:12px;background:#effaf5}
+.ps-signed-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:12px;color:#176b4b}
+.ps-timer{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.ps-signed-row{display:flex;gap:8px;align-items:center}
+.ps-signed-row input{flex:1;min-width:0;height:40px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 10px;font:11px ui-monospace,monospace;color:#26334d}
+.ps-signed-row button{display:inline-flex;align-items:center;gap:7px;height:40px;white-space:nowrap}
+.ps-security{display:flex;gap:9px;align-items:flex-start;margin-top:14px;padding:10px 12px;border-radius:10px;background:#fff8e8;border:1px solid #f1deaa;color:#7a5a12;font-size:11px;line-height:1.5}
+.ps-security svg{flex:none;margin-top:1px}
+@media(max-width:600px){.ps-upload-grid{grid-template-columns:1fr}.ps-signed-row{flex-direction:column;align-items:stretch}.ps-signed-row button{justify-content:center}.ps-list{max-height:none}}
