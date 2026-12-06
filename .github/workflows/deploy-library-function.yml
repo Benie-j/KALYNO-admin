@@ -1,0 +1,50 @@
+name: Deploy kalyno-library (Supabase Edge Function)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/kalyno-library/**"
+      - ".github/workflows/deploy-library-function.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-kalyno-library
+  cancel-in-progress: false
+
+env:
+  PROJECT_REF: nscxeuaouowaemlqjagk
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Vérifier le secret Supabase
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::Le secret SUPABASE_ACCESS_TOKEN est absent. Ajoute-le dans Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Vérification des types (modules sans import distant)
+        run: deno check supabase/functions/kalyno-library/transcribe.ts supabase/functions/kalyno-library/analyzer.ts supabase/functions/kalyno-library/pipeline.ts
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Déployer kalyno-library
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy kalyno-library --project-ref "$PROJECT_REF" --no-verify-jwt
