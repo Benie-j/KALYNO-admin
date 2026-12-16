@@ -42,6 +42,16 @@ function Preview({ spec }: { spec?: Row }) {
   return <svg className="psy-svg" viewBox={`0 0 ${spec.w} ${spec.h}`}>{spec.shapes.map((s: Row, i: number) => <Shape key={i} s={s} />)}</svg>;
 }
 
+async function allFigures() {
+  const rows: Row[] = [];
+  for (let from = 0; ; from += 1000) {
+    const page = await supabase.from("psy_figures").select("*").eq("level_id", LEVEL).order("label").order("id").range(from, from + 999);
+    if (page.error) return page;
+    rows.push(...page.data);
+    if (page.data.length < 1000) return { data: rows, error: null };
+  }
+}
+
 export default function PsyManager({ onNotice }: { onNotice: (m: string) => void }) {
   const [tab, setTab] = useState("Tests");
   const [data, setData] = useState<Record<string, Row[]>>({ categories: [], tests: [], questions: [], figures: [], attempts: [] });
@@ -52,16 +62,16 @@ export default function PsyManager({ onNotice }: { onNotice: (m: string) => void
   const load = useCallback(async () => {
     const all = await Promise.all([
       supabase.from("psy_categories").select("*").eq("level_id", LEVEL).order("position"),
-      supabase.from("psy_tests").select("*").order("position"),
-      supabase.from("psy_questions").select("*").order("position").order("id"),
-      supabase.from("psy_figures").select("*").eq("level_id", LEVEL).order("created_at"),
+      supabase.from("psy_test_overview_v").select("*").eq("level_id", LEVEL).order("position"),
+      supabase.from("psy_questions").select("*").eq("test_id", test?.id ?? "00000000-0000-0000-0000-000000000000").order("position").order("id"),
+      allFigures(),
       supabase.from("psy_attempts").select("*").order("finished_at", { ascending: false }).limit(200),
     ]);
     const failed = all.find(r => r.error);
     if (failed?.error) return onNotice(failed.error.message);
     const [categories, tests, questions, figures, attempts] = all.map(r => r.data ?? []);
     setData({ categories, tests, questions, figures, attempts });
-  }, []);
+  }, [test?.id]);
   useEffect(() => { void load(); }, [load]);
 
   async function save(table: string, row: Row) {
@@ -80,6 +90,7 @@ export default function PsyManager({ onNotice }: { onNotice: (m: string) => void
   const picker = (value: string, set: (v: string) => void) =>
     <select value={value} onChange={e => set(e.target.value)}><option value="">Sans figure</option>
       {data.figures.map(f => <option key={f.id} value={f.id}>{f.label || f.id.slice(0, 8)}</option>)}</select>;
+  const [search, setSearch] = useState("");
   const figureOf = (id?: string) => data.figures.find(f => f.id === id)?.spec;
 
   function setSpec(spec: Row) { setFigure({ ...figure, text: JSON.stringify(spec, null, 1) }); }
@@ -94,9 +105,9 @@ export default function PsyManager({ onNotice }: { onNotice: (m: string) => void
       <button className="primary" onClick={() => { setQuestion(null); setTest({ category_id: data.categories[0]?.id, difficulty: "debutant", title: "", instructions: "", time_limit_seconds: 300, status: "draft" }); }}>Nouveau test</button>
       {data.categories.map(c => <div key={c.id}><h3>{c.title}</h3>
         {data.tests.filter(t => t.category_id === c.id).map(t => <button key={t.id} className="secondary" onClick={() => { setTest(t); setQuestion(null); }}>
-          {t.title} · {DIFF[t.difficulty]} · {data.questions.filter(q => q.test_id === t.id).length} q. · {t.status === "published" ? "Publié" : "Brouillon"}</button>)}
+          {t.title} · {DIFF[t.difficulty]} · {t.question_count} q. · {t.status === "published" ? "Publié" : "Brouillon"}</button>)}
       </div>)}
-      {test && <form onSubmit={async e => { e.preventDefault(); const row = { id: crypto.randomUUID(), ...test }; if (await save("psy_tests", row)) setTest(row); }}>
+      {test && <form onSubmit={async e => { e.preventDefault(); const { level_id, question_count, max_points, updated_at, ...fields } = test; const row = { id: crypto.randomUUID(), ...fields }; if (await save("psy_tests", row)) setTest(row); }}>
         <h3>Test</h3>
         {input(test, setTest, "title", "Titre")}{input(test, setTest, "instructions", "Consignes")}{input(test, setTest, "time_limit_seconds", "Durée (secondes)", "number")}
         <select value={test.category_id} onChange={e => setTest({ ...test, category_id: e.target.value })}>{data.categories.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
@@ -133,7 +144,8 @@ export default function PsyManager({ onNotice }: { onNotice: (m: string) => void
 
     {tab === "Figures" && <>
       {Object.keys(MODELS).map(m => <button key={m} className="secondary" onClick={() => setFigure({ label: m, text: JSON.stringify(MODELS[m], null, 1) })}>+ {m}</button>)}
-      <div className="psy-grid">{data.figures.map(f => <button key={f.id} className="secondary" onClick={() => setFigure({ id: f.id, label: f.label, text: JSON.stringify(f.spec, null, 1) })}><Preview spec={f.spec} />{f.label}</button>)}</div>
+      <input placeholder="Chercher une figure (60 affichées)" value={search} onChange={e => setSearch(e.target.value)} />
+      <div className="psy-grid">{data.figures.filter(f => f.label.toLowerCase().includes(search.toLowerCase())).slice(0, 60).map(f => <button key={f.id} className="secondary" onClick={() => setFigure({ id: f.id, label: f.label, text: JSON.stringify(f.spec, null, 1) })}><Preview spec={f.spec} />{f.label}</button>)}</div>
       {figure && <form onSubmit={async e => { e.preventDefault(); if (spec && await save("psy_figures", { id: figure.id, level_id: LEVEL, label: figure.label, spec })) setFigure(null); }}>
         {input(figure, setFigure, "label", "Nom de la figure")}
         <Preview spec={spec} />
