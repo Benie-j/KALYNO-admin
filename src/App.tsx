@@ -19,6 +19,7 @@ import LevelsManager from "./LevelsManager";
 import ThemesManager from "./ThemesManager";
 import MotivationManager from "./MotivationManager";
 import FaqManager from "./FaqManager";
+import PsyManager from "./PsyManager";
 import ReportsManager, { isWelcomeReport, type ReportSourceRef } from "./ReportsManager";
 import DocumentLibraryManager from "./DocumentLibraryManager";
 import PasserelleManager from "./PasserelleManager";
@@ -37,7 +38,7 @@ type Card = { id: string; chapter_id: string; capsule_id: string | null; kind: "
 type FreeExercise = { id: string; level_id: string | null; label: string | null; kind: "flashcard" | "qcm" | "cloze"; front: string; back: string | null; choices: string[] | null; correct_index: number | null; explanation: string | null; position: number; is_published: boolean };
 type Banner = { id: string; title: string; subtitle: string | null; button_label: string | null; chapter_id: string | null; level_id: string | null; position: number; is_active: boolean };
 
-type Section = "passerelle" | "documents" | "errors" | "pushes" | "generation" | "aiusage" | "platformapi" | "frenchstudio" | "overview" | "levels" | "courses" | "banners" | "motivation" | "themes" | "freeexercises" | "firstchallenge" | "semantic" | "reports" | "faq";
+type Section = "passerelle" | "documents" | "errors" | "pushes" | "generation" | "aiusage" | "platformapi" | "frenchstudio" | "overview" | "levels" | "courses" | "banners" | "motivation" | "themes" | "freeexercises" | "firstchallenge" | "semantic" | "reports" | "faq" | "psy";
 const SUBJECT_ICONS = ["backpack","graduation-cap","book-open","pen-line","calculator","flask-conical","globe","brain","layers","target","lightbulb","rocket","trophy","dumbbell"];
 // Champ facultatif rattaché à la leçon : affiché à l'élève dans un encart repliable en fin de leçon.
 const COMPLEMENT_FIELD: FieldDef = {
@@ -773,6 +774,7 @@ export default function App() {
     { id: "firstchallenge" as Section, label: "Premier défi · Onboarding", icon: Rocket },
     { id: "semantic" as Section, label: "Évaluation · Seuils", icon: SlidersHorizontal },
     { id: "reports" as Section, label: "Signalements élèves", icon: Flag },
+    { id: "psy" as Section, label: "Tests psychotechniques", icon: CircleHelp },
     { id: "faq" as Section, label: "Centre d’aide · FAQ", icon: CircleHelp },
   ];
 
@@ -823,6 +825,11 @@ export default function App() {
           {section === "faq" && <section className="page">
             <div className="page-intro"><div><div className="eyebrow">AIDE DE L’APPLICATION</div><h2>Centre d’aide & FAQ</h2><p>Les questions et réponses affichées dans Profil › Centre d’aide & FAQ. Tout ce que tu écris ici arrive sur le téléphone des élèves, sans mise à jour de l’app.</p></div></div>
             <FaqManager busy={busy} onNotice={setNotice}/>
+          </section>}
+
+          {section === "psy" && <section className="page">
+            <div className="page-intro"><div><div className="eyebrow">CLASSE PRIVÉE</div><h2>Tests psychotechniques</h2><p>Tests, questions, figures et résultats.</p></div></div>
+            <PsyManager onNotice={setNotice}/>
           </section>}
 
           {section === "levels" && <section className="page">

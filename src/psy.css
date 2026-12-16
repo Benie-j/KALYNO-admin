@@ -1,0 +1,11 @@
+.psy, .psy form { display: flex; flex-direction: column; gap: 10px; }
+.psy nav { display: flex; gap: 8px; }
+.psy h3 { margin: 8px 0; }
+.psy h3 + button, .psy button + button { margin-right: 6px; }
+.psy label { display: flex; flex-direction: column; gap: 4px; }
+.psy input:not([type=radio]), .psy select, .psy textarea { padding: 8px; font: inherit; width: 100%; box-sizing: border-box; }
+.psy fieldset { display: flex; flex-direction: column; gap: 6px; }
+.psy-svg { width: 96px; height: 96px; background: #fff; border-radius: 8px; }
+.psy-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.psy-grid button { display: flex; flex-direction: column; align-items: center; }
+.psy table { width: 100%; text-align: left; font-size: 13px; }
