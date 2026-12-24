@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Centre d'aide - KALYNO</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:680px;margin:auto;padding:24px;background:#FFF9F0;color:#14213D}a{color:#14213D}details{background:#fff;border-radius:16px;padding:12px 16px;margin:8px 0}summary{font-weight:700;cursor:pointer}p{white-space:pre-line}</style></head>
+<body><h1>Centre d'aide</h1><div id="faq">Chargement des questions…</div>
+<h2>Besoin d'aide ?</h2><p><a href="mailto:ngoranjunior945@gmail.com">ngoranjunior945@gmail.com</a></p>
+<p><a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a> · <a href="suppression-compte.html">Supprimer mon compte</a></p>
+<script>
+const box = document.getElementById('faq');
+const add = (parent, tag, text) => { const e = document.createElement(tag); e.textContent = text; parent.appendChild(e); return e; };
+fetch('https://nscxeuaouowaemlqjagk.supabase.co/rest/v1/faq_items?select=category,question,answer&order=order_index.asc,question.asc',
+  { headers: { apikey: 'sb_publishable_PkWTixwM1OedfGURTxVXIQ_JKMUYvCi' } })
+  .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+  .then(rows => {
+    box.textContent = rows.length ? '' : 'Aucune question pour le moment.';
+    const groups = new Map();
+    rows.forEach(r => groups.set(r.category, [...(groups.get(r.category) || []), r]));
+    groups.forEach((items, category) => {
+      add(box, 'h2', category);
+      items.forEach(i => { const d = add(box, 'details', ''); add(d, 'summary', i.question); add(d, 'p', i.answer); });
+    });
+  })
+  .catch(() => { box.textContent = 'Impossible de charger les questions. Vérifie ta connexion et recharge la page.'; });
+</script></body></html>
