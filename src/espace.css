@@ -12,3 +12,6 @@
 .esp a{color:var(--brand)}
 .esp .esp-alt{display:flex;gap:10px;align-items:center;justify-content:center}
 .esp [role=alert]{background:#fff7ed;border-radius:12px;padding:12px}
+.esp-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.esp-stats section{background:#0b3b37;color:#fff;border-radius:14px;padding:16px}
+.esp-stats strong{display:block;font-size:2rem;color:#f5b942}

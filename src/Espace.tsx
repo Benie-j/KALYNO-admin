@@ -30,6 +30,25 @@ export default function Espace() {
   const [loaded, setLoaded] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const userId = session?.user.id;
+  const [streak, setStreak] = useState<number | null>(null);
+  const [nickname, setNickname] = useState<string | null>(null);
+
+  useEffect(() => {
+    setStreak(null); setNickname(null);
+    if (!userId) return;
+    let cancelled = false;
+    supabase.from("student_streaks").select("streak").eq("user_id", userId).maybeSingle()
+      .then(({ data }) => { if (!cancelled) setStreak(data?.streak ?? null); });
+    supabase.from("student_profiles").select("nickname").eq("user_id", userId).maybeSingle()
+      .then(({ data }) => { if (!cancelled) setNickname(data?.nickname ?? null); });
+    return () => { cancelled = true; };
+  }, [userId]);
+
+  async function saveNickname(e: FormEvent) {
+    e.preventDefault();
+    const { error } = await supabase.from("student_profiles").update({ nickname: nickname?.trim() }).eq("user_id", userId!);
+    setMessage(error ? "Le pseudo n'a pas pu être enregistré." : "Pseudo enregistré.");
+  }
 
   useEffect(() => {
     document.title = "KALYNO — Mon espace";
@@ -124,7 +143,8 @@ export default function Espace() {
   const current = plans.find(p => p.code === sub?.plan_code);
   return (
     <main className="esp">
-      <h1>Mon espace</h1>
+      <a href="/">Retour à l'accueil</a>
+      <h1>{nickname ? `Bonjour ${nickname}` : "Mon espace"}</h1>
       <p>{session.user.email}</p>
       {message && <p role="alert">{message}</p>}
       {loaded && <>
@@ -132,6 +152,14 @@ export default function Espace() {
           {sub ? <>Formule <strong>{current?.name ?? sub.plan_code}</strong> active jusqu'au {day(sub.ends_at)}.</>
                : <>Aucun abonnement payant actif.</>}
         </section>
+        <div className="esp-stats">
+          <section><strong>{streak ?? 0}</strong>jour(s) de série</section>
+          <section><strong>{sub ? Math.ceil((new Date(sub.ends_at).getTime() - Date.now()) / 86400000) : 0}</strong>jour(s) d'abonnement</section>
+        </div>
+        {nickname !== null && <form onSubmit={saveNickname}>
+          <label>Mon pseudo<input required maxLength={30} value={nickname} onChange={e => setNickname(e.target.value)} /></label>
+          <button>Enregistrer</button>
+        </form>}
         <h2>Formules</h2>
         {plans.map(p => (
           <section key={p.code} className="esp-plan">
