@@ -1,0 +1,11 @@
+.esp{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--line:#e2e8f0;--brand:#0f766e;max-width:420px;margin:0 auto;padding:24px 16px;min-height:100vh;background:var(--bg);color:var(--ink);box-sizing:border-box}
+.esp h1{color:var(--brand);margin:0 0 8px}
+.esp form,.esp label{display:grid;gap:8px}
+.esp form{gap:14px}
+.esp input,.esp button{font:inherit;min-height:46px;border-radius:12px;border:1px solid var(--line);padding:0 14px;width:100%;box-sizing:border-box;background:var(--card);color:var(--ink)}
+.esp form button{background:var(--brand);border-color:var(--brand);color:#fff}
+.esp .esp-alt,.esp .esp-link{margin-top:12px}
+.esp .esp-link{background:none;border:0;color:var(--brand)}
+.esp button:disabled{opacity:.55}
+.esp-status,.esp-plan{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.esp-plan h3{margin:0}
