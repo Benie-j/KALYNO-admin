@@ -2,6 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import Espace from "./Espace";
+import Accueil from "./Accueil";
 import OAuthConsent from "./OAuthConsent";
 import PdfViewerPage from "./PdfViewerPage";
 import "./styles.css";
@@ -15,8 +16,10 @@ const isPdfViewer = window.location.hash.startsWith("#pdf=");
 // Espace apprenant : abonnement, réservé au site web.
 const isEspace = window.location.pathname.replace(/\/+$/, "") === "/espace";
 
+const isAccueil = window.location.pathname.replace(/\/+$/, "") === "/accueil";
+
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {isPdfViewer ? <PdfViewerPage /> : isOAuthConsent ? <OAuthConsent /> : isEspace ? <Espace /> : <App />}
+    {isPdfViewer ? <PdfViewerPage /> : isOAuthConsent ? <OAuthConsent /> : isEspace ? <Espace /> : isAccueil ? <Accueil /> : <App />}
   </React.StrictMode>
 );
