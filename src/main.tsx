@@ -16,10 +16,11 @@ const isPdfViewer = window.location.hash.startsWith("#pdf=");
 // Espace apprenant : abonnement, réservé au site web.
 const isEspace = window.location.pathname.replace(/\/+$/, "") === "/espace";
 
-const isAccueil = window.location.pathname.replace(/\/+$/, "") === "/accueil";
+// L'administration vit sur /admin ; toute autre adresse affiche l'accueil.
+const isAdmin = window.location.pathname.replace(/\/+$/, "") === "/admin";
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {isPdfViewer ? <PdfViewerPage /> : isOAuthConsent ? <OAuthConsent /> : isEspace ? <Espace /> : isAccueil ? <Accueil /> : <App />}
+    {isPdfViewer ? <PdfViewerPage /> : isOAuthConsent ? <OAuthConsent /> : isEspace ? <Espace /> : isAdmin ? <App /> : <Accueil />}
   </React.StrictMode>
 );
