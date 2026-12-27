@@ -10,3 +10,10 @@
 .acc-plans{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .acc-plans article{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px}
 .acc footer{display:flex;flex-wrap:wrap;gap:16px;border-top:1px solid #e2e8f0}
+.acc{scroll-behavior:smooth;font-family:system-ui,sans-serif}
+.acc nav{display:flex;gap:14px;font-size:.95rem}.acc nav a{text-decoration:none}
+.acc .acc-hero{max-width:none;background:#0f766e;color:#fff;padding:56px max(16px,calc((100% - 928px)/2))}
+.acc .acc-hero .acc-btn{background:#fff;color:#0f766e;font-weight:600}
+.acc ol{list-style:none;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.acc ol li{border-top:3px solid #0f766e;padding-top:4px}
+.acc details{border-bottom:1px solid #e2e8f0;padding:14px 0}.acc summary{cursor:pointer;font-weight:600}

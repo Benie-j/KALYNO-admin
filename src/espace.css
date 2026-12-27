@@ -9,3 +9,6 @@
 .esp button:disabled{opacity:.55}
 .esp-status,.esp-plan{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
 .esp-plan h3{margin:0}
+.esp a{color:var(--brand)}
+.esp .esp-alt{display:flex;gap:10px;align-items:center;justify-content:center}
+.esp [role=alert]{background:#fff7ed;border-radius:12px;padding:12px}
