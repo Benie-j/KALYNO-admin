@@ -14,7 +14,7 @@ const isOAuthConsent =
 const isPdfViewer = window.location.hash.startsWith("#pdf=");
 
 // Espace apprenant : abonnement, réservé au site web.
-const isEspace = window.location.pathname.replace(/\/+$/, "") === "/espace";
+const isEspace = ["/espace", "/connexion", "/inscription"].includes(window.location.pathname.replace(/\/+$/, ""));
 
 // L'administration vit sur /admin ; toute autre adresse affiche l'accueil.
 const isAdmin = window.location.pathname.replace(/\/+$/, "") === "/admin";

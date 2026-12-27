@@ -22,7 +22,7 @@ export default function Espace() {
   const [ready, setReady] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(() => location.pathname.startsWith("/inscription"));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -30,6 +30,7 @@ export default function Espace() {
   const [loaded, setLoaded] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const userId = session?.user.id;
+  useEffect(() => { if (userId && location.pathname !== "/espace") history.replaceState(null, "", "/espace" + location.search + location.hash); }, [userId]);
   const [streak, setStreak] = useState<number | null>(null);
   const [nickname, setNickname] = useState<string | null>(null);
 
@@ -133,7 +134,7 @@ export default function Espace() {
       </form>
       <button className="esp-alt" onClick={google}><G />Continuer avec Google</button>
       {!creating && <button className="esp-link" onClick={forgot}>Mot de passe oublié</button>}
-      <button className="esp-link" onClick={() => { setCreating(!creating); setMessage(""); }}>
+      <button className="esp-link" onClick={() => { history.replaceState(null, "", creating ? "/connexion" : "/inscription"); setCreating(!creating); setMessage(""); }}>
         {creating ? "J'ai déjà un compte" : "Créer un compte"}
       </button>
       {message && <p role="alert">{message}</p>}
