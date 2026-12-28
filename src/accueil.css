@@ -98,7 +98,6 @@ html{scroll-behavior:smooth}
 @media(prefers-reduced-motion:no-preference){
   .acc details[open] p{animation:monte .3s ease-out}
 }
-@view-transition{navigation:auto}
 @media(prefers-reduced-motion:reduce){.acc .cmp *,.acc .acc-btn{transition:none}}
 
 .acc .acc-hero .acc-nb{display:inline-flex;align-items:baseline;gap:8px;margin:20px 0 0;padding:8px 18px;border-radius:99px;background:#fff;color:#14213D;font-weight:500}
@@ -122,3 +121,49 @@ html{scroll-behavior:smooth}
 .duree-prix strong{font-size:1.4rem}
 .durees small{grid-column:1/-1;color:#5f6570}
 .acc .summary .eco strong{color:#15803d}
+
+/* Mouvement : uniquement si l'appareil ne demande pas de le réduire */
+[data-rv]{opacity:0}
+[data-rv]:focus-within{opacity:1}
+@media print{[data-rv]{opacity:1}}
+.acc-phone{background:#eef1f8}
+.acc-faq{overflow-x:clip}
+
+@media(prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  .acc header{view-transition-name:entete}
+
+  /* Entrée du haut de page, sans attendre JavaScript */
+  .acc-hero>div>*,.acc-head>*,.esp-auth>*,.esp-main>*{animation:entree .55s cubic-bezier(.2,.8,.2,1) backwards}
+  .acc-hero>div>:nth-child(2),.acc-head>:nth-child(2),.esp-auth>:nth-child(2),.esp-main>:nth-child(2){animation-delay:.08s}
+  .acc-hero>div>:nth-child(n+3),.esp-auth>:nth-child(n+3),.esp-main>:nth-child(n+3){animation-delay:.16s}
+  .acc-hero>.acc-phone{animation:entree .7s .1s ease-out backwards,flotte 6s 1s ease-in-out infinite}
+
+  /* Cartes et illustrations */
+  .acc .acc-tools article,.acc .acc-grid article{transition:translate .25s,box-shadow .25s}
+  .acc-crop .acc-phone{transition:translate .35s}
+  .acc .acc-classes a{transition:translate .2s,scale .15s,border-color .2s,box-shadow .2s}
+  .acc .acc-classes a:active{scale:.97}
+
+  /* Boutons */
+  .acc .acc-btn,.acc button{transition:translate .2s,scale .12s,box-shadow .2s,background-color .25s,color .25s,border-color .25s}
+  .acc .acc-btn:active,.acc button:not(:disabled):active{scale:.97}
+
+  /* Menu mobile, réponses et questions */
+  .acc nav.open{animation:menu .22s ease-out}
+  .acc [role=status]{transition:color .25s}
+  .acc-faq{interpolate-size:allow-keywords}
+  .acc-faq details::details-content{block-size:0;overflow:clip;transition:block-size .3s ease,content-visibility .3s allow-discrete}
+  .acc-faq details[open]::details-content{block-size:auto}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .acc .acc-btn:hover,.acc .acc-demo button:hover{translate:0 -2px;box-shadow:0 8px 18px #14213d26}
+  .acc .acc-tools article:hover,.acc .acc-grid article:hover{transform:none;translate:0 -4px}
+  .acc .acc-tools article:hover .acc-phone{translate:0 -8px}
+  .acc .acc-classes a:hover{translate:0 -3px;box-shadow:0 10px 22px #14213d14}
+}
+@keyframes entree{from{opacity:0;translate:0 18px}}
+@keyframes flotte{50%{translate:0 -8px}}
+@keyframes menu{from{opacity:0;translate:0 -8px}}
+.acc-classes span{overflow-wrap:anywhere}
+.acc-classes a{min-width:0}

@@ -15,7 +15,7 @@ const HEADS: Record<string, [string, string]> = {
   "/aide": ["Aide", "Les réponses à tes questions, et comment nous joindre."],
 };
 const STEPS = [["Crée ton compte", "Le même sur le site et dans l'application."], ["Choisis ta classe", "Tu retrouves les matières de ton niveau."], ["Apprends puis entraîne-toi", "Une leçon, puis des exercices."], ["Reviens au Dojo", "Les notions reviennent au bon moment."]];
-const Shot = ({ n, alt }: { n: string; alt: string }) => <img className="acc-phone" src={`/captures/${n}.webp`} alt={alt} width={480} height={967} loading="lazy" />;
+const Shot = ({ n, alt, tete }: { n: string; alt: string; tete?: boolean }) => <img className="acc-phone" src={`/captures/${n}.webp`} alt={alt} width={480} height={967} loading={tete ? "eager" : "lazy"} fetchPriority={tete ? "high" : "auto"} decoding="async" />;
 const FAQ = [
   ["Faut-il un autre compte que celui de l'application ?", "Non, c'est le même compte."],
   ["Que devient ma progression à la fin d'un abonnement ?", "Ton compte et ta progression sont conservés."],
@@ -56,7 +56,7 @@ export default function Accueil() {
             </div>
             {learners > 0 && <p className="acc-nb"><strong>+{learners.toLocaleString("fr-FR")}</strong> apprenants</p>}
           </div>
-          <Shot n="dojo" alt="Le Dojo de KALYNO" />
+          <Shot n="dojo" alt="Le Dojo de KALYNO" tete />
         </section>}
         {on("/", "/fonctionnalites") && <section>
           <h2>Trois outils pour réussir ton année</h2>
