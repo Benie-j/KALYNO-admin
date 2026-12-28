@@ -183,5 +183,4 @@
 .etapes .offer{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:8px}
 .etapes .offer b{justify-self:end;margin-right:26px}
 .etapes .offer ul{grid-column:1/-1}
-.act-classe{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.act-classe select{flex:1;min-width:0;padding:10px;border:1px solid #e3e8ef;border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+.act-classe{margin:0 0 12px;color:var(--ink);font-weight:600}
