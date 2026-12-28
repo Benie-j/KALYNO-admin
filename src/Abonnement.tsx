@@ -109,9 +109,20 @@ export default function Abonnement({ userId, streak, etape }: { userId: string; 
       {etape !== "" && !plans && <p>Chargement des formules…</p>}
 
       {etape !== "" && plan && <div className="etapes">
-        <button className="esp-link" onClick={() => history.back()}>← Retour</button>
-        <p className="etape-num">Étape {numero} sur 3</p>
-        <progress max={3} value={numero} aria-label="Avancement" />
+        <button className="esp-link" onClick={() => history.back()}>Retour</button>
+        <ol className="fil">{["Formule", "Durée", "Paiement"].map((l, i) => <li key={l} className={i + 1 < numero ? "fait" : i + 1 === numero ? "ici" : ""} aria-current={i + 1 === numero ? "step" : undefined}>{l}</li>)}</ol>
+
+        <div className="billet" aria-live="polite">
+          <div>
+            <span>Ton pass KALYNO</span>
+            <strong>{plan.name.replace("KALYNO ", "")}</strong>
+            <span>{etape === "formule" ? `${plan.duration_days} jours` : `${months * plan.duration_days} jours`}{etape === "paiement" && `, ${METHODS.find(m => m[0] === method)?.[1]}`}</span>
+          </div>
+          <div className="billet-prix">
+            <strong>{fcfa(etape === "formule" ? plan.price_fcfa : total(plan.price_fcfa, months))}</strong>
+            <span>{fcfa(Math.ceil((etape === "formule" ? plan.price_fcfa : total(plan.price_fcfa, months)) / ((etape === "formule" ? 1 : months) * plan.duration_days)))} par jour</span>
+          </div>
+        </div>
 
         {etape === "formule" && <>
           <h2>Choisis ta formule</h2>
@@ -125,28 +136,24 @@ export default function Abonnement({ userId, streak, etape }: { userId: string; 
               <li>Séances vocales sur le crédit IA</li>
             </ul>
           </label>)}</div>
-          <button className="suite" onClick={() => aller("duree")}>Continuer</button>
+          <div className="barre"><button className="suite" onClick={() => aller("duree")}>Choisir la durée</button></div>
         </>}
 
         {etape === "duree" && <>
           <h2>Choisis la durée</h2>
           <Durees prix={plan.price_fcfa} jours={plan.duration_days} mois={months} choisir={setMonths} />
-          <button className="suite" onClick={() => aller("paiement")}>Continuer</button>
+          <div className="barre"><button className="suite" onClick={() => aller("paiement")}>Choisir le paiement</button></div>
         </>}
 
         {etape === "paiement" && <>
           <h2>Choisis ton moyen de paiement</h2>
-          <div className="chips">{METHODS.map(([v, l]) => <label key={v}>
+          <div className="moyens">{METHODS.map(([v, l]) => <label key={v} className={`moyen m-${v}`}>
             <input type="radio" name="method" checked={method === v} onChange={() => setMethod(v)} />
+            <i aria-hidden="true">{l[0]}</i>
             <span>{l}</span>
           </label>)}</div>
-          <div className="summary">
-            <p><span>Formule</span><strong>{plan.name.replace("KALYNO ", "")}</strong></p>
-            <p><span>Durée</span><strong>{months * plan.duration_days} jours</strong></p>
-            <p className="total"><span>À payer</span><strong>{fcfa(total(plan.price_fcfa, months))}</strong></p>
-            <button disabled={busy} onClick={submit}>{busy ? "Ouverture du paiement…" : "Payer"}</button>
-            <small>Ta formule s'active dès que Jèko confirme le paiement.</small>
-          </div>
+          <p className="rassure">Ta formule s'active dès que Jèko confirme le paiement.</p>
+          <div className="barre"><button className="suite" disabled={busy} onClick={submit}>{busy ? "Ouverture du paiement…" : `Payer ${fcfa(total(plan.price_fcfa, months))}`}</button></div>
         </>}
       </div>}
 
