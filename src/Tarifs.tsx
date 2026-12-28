@@ -5,7 +5,7 @@ type Plan = { code: string; name: string; price_fcfa: number; duration_days: num
 // Les formules inactives ne sont pas lisibles publiquement : valeurs de repli, remplacées par la base dès qu'elles sont actives.
 const BASE: Plan[] = [
   { code: "concours_decouverte", name: "KALYNO Découverte", price_fcfa: 0, duration_days: 30, generations_per_month: 5, text_ai_per_month: 25 },
-  { code: "concours_access", name: "KALYNO Access", price_fcfa: 100, duration_days: 30, generations_per_month: 60, text_ai_per_month: 300 },
+  { code: "concours_access", name: "KALYNO Access", price_fcfa: 4000, duration_days: 30, generations_per_month: 60, text_ai_per_month: 300 },
   { code: "concours_pro", name: "KALYNO Pro", price_fcfa: 6000, duration_days: 30, generations_per_month: 150, text_ai_per_month: 1200 },
 ];
 const fcfa = (n: number) => `${n.toLocaleString("fr-FR")} F`;
