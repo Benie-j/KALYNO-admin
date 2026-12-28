@@ -194,3 +194,7 @@
 .etapes .offer{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:8px}
 .etapes .offer b{justify-self:end;margin-right:26px}
 .etapes .offer ul{grid-column:1/-1}
+.act-type{font-weight:600;padding:1px 8px;border-radius:99px;margin-right:4px}
+.act-type.t-D{background:#fef3c7;color:#92400e}
+.act-type.t-E{background:#f3e4ee;color:#7a3e6b}
+.act-type.t-S{background:#e2f5ec;color:#0b6b4a}

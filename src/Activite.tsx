@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import Historique from "./Historique";
 
-type Ligne = { titre: string; detail: string; date: string };
-type Data = { seances: number; lecons: number; exercices: number; cartes: number; aRevoir: number; jours: { nom: string; n: number }[]; reussite: number | null; recents: Ligne[] };
+type Data = { seances: number; lecons: number; exercices: number; cartes: number; aRevoir: number; jours: { nom: string; n: number }[]; reussite: number | null };
 
 async function charger(uid: string): Promise<Data> {
   const debut = new Date(); debut.setHours(0, 0, 0, 0); debut.setDate(debut.getDate() - 6);
@@ -14,7 +14,7 @@ async function charger(uid: string): Promise<Data> {
     compter("exercise_attempts"),
     compter("student_card_progress"),
     compter("student_card_progress").lte("due_date", Date.now()),
-    supabase.from("student_dojo_attempts").select("attempted_at,is_success,lesson_title,subject_name").eq("user_id", uid).gte("attempted_at", debut.getTime()).order("attempted_at", { ascending: false }).limit(1000),
+    supabase.from("student_dojo_attempts").select("attempted_at,is_success").eq("user_id", uid).gte("attempted_at", debut.getTime()).order("attempted_at", { ascending: false }).limit(1000),
     supabase.from("exercise_attempts").select("created_at").eq("user_id", uid).gte("created_at", depuis).order("created_at", { ascending: false }).limit(1000),
     supabase.from("lesson_session_progress").select("completed_at").eq("user_id", uid).gte("completed_at", depuis).order("completed_at", { ascending: false }).limit(1000),
   ]);
@@ -26,10 +26,7 @@ async function charger(uid: string): Promise<Data> {
     const j = new Date(debut); j.setDate(j.getDate() + i);
     return { nom: j.toLocaleDateString("fr-FR", { weekday: "short" }), n: dates.filter(x => x === j.toDateString()).length };
   });
-  const recents = [
-    ...d.slice(0, 5).map(x => ({ titre: x.lesson_title || "Révision au Dojo", detail: `Dojo · ${x.is_success ? "réussi" : "à revoir"}`, date: x.attempted_at })),
-  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 5);
-  return { seances: se.count ?? 0, lecons: le.count ?? 0, exercices: ex.count ?? 0, cartes: ca.count ?? 0, aRevoir: rv.count ?? 0, jours, recents,
+  return { seances: se.count ?? 0, lecons: le.count ?? 0, exercices: ex.count ?? 0, cartes: ca.count ?? 0, aRevoir: rv.count ?? 0, jours,
     reussite: d.length ? Math.round(100 * d.filter(x => x.is_success).length / d.length) : null };
 }
 
@@ -60,10 +57,7 @@ export default function Activite({ userId }: { userId: string }) {
           <p><strong>{data.reussite === null ? "–" : `${data.reussite} %`}</strong> de réussite sur 7 jours</p>
         </div>
       </div>
-      <div className="act-bloc"><h3>Dernières révisions et tests</h3>
-        {data.recents.length === 0 ? <p>Rien pour le moment. Lance une révision au Dojo dans l'application.</p>
-          : data.recents.map((r, i) => <p className="act-ligne" key={i}><span>{r.titre}<small>{r.detail}</small></span><time>{new Date(r.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</time></p>)}
-      </div>
+      <Historique userId={userId} />
     </div>
   );
 }
