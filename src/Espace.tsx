@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabase";
 import "./accueil.css";
 import "./espace.css";
 import Abonnement from "./Abonnement";
+import Activite from "./Activite";
 
 const G = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
@@ -129,6 +130,7 @@ export default function Espace() {
         <h1>{nickname ? `Bonjour ${nickname}` : "Mon espace"}</h1>
         {message && <p className="esp-note" role="alert">{message}</p>}
         <Abonnement userId={userId!} streak={streak} />
+        <Activite userId={userId!} />
         <section className="account">
           <h3>Mon compte</h3>
           <p>{session.user.email}</p>

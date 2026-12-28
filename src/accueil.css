@@ -100,3 +100,12 @@ html{scroll-behavior:smooth}
 }
 @view-transition{navigation:auto}
 @media(prefers-reduced-motion:reduce){.acc .cmp *,.acc .acc-btn{transition:none}}
+
+.acc .acc-nb{color:var(--ink);margin:-16px 0 24px}
+.acc-nb strong{font-size:1.8rem;margin-right:4px}
+/* Liens */
+.acc nav a{padding:8px 14px;border-radius:99px;transition:background .2s}
+.acc nav a:hover,.acc nav a[aria-current]{background:#e8ebf3;color:var(--ink);text-decoration:none}
+.acc nav{gap:4px}
+.acc footer a{background:linear-gradient(currentColor,currentColor) left bottom/0 2px no-repeat;width:fit-content;transition:background-size .25s,color .25s}
+.acc footer a:hover,.acc footer a:active{background-size:100% 2px;color:#fff}

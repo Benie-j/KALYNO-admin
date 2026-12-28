@@ -89,3 +89,21 @@
 /* Tableau de bord : retour au toucher */
 .esp button,.offer,.chips span{transition:transform .2s,box-shadow .2s,background .2s}
 .esp button:active,.offer:active,.chips label:active span{transform:scale(.96)}
+
+/* Activité de l'élève */
+.act{margin-top:32px}
+.acc .act h2{text-align:left;font-size:1.4rem;margin:0 0 12px}
+.act-chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.act-chiffres div,.act-bloc{background:#fff;border:1px solid #e3e8ef;border-radius:16px;padding:16px}
+.act-chiffres strong{display:block;font-size:2rem;color:var(--ink)}
+.act-deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.act-bloc{margin-top:12px}
+.act-bloc p strong{font-size:1.6rem;color:var(--ink);margin-right:6px}
+.act-barres{display:grid;grid-template-columns:repeat(7,1fr);align-items:end;text-align:center;font-size:.8rem}
+.act-barres i{display:block;width:60%;margin:4px auto;border-radius:6px;background:var(--ink)}
+.acc .act-ligne{display:flex;justify-content:space-between;gap:12px;margin:0;padding:10px 0;border-top:1px solid #e3e8ef}
+.act-ligne small{display:block}
+
+/* Liens */
+.esp-help{flex-wrap:wrap;gap:8px!important}
+.esp-help a,.acc .esp button.esp-link,.acc.esp-app button.esp-link{text-decoration:none;background:#e8ebf3;border-radius:99px;padding:9px 18px;font-weight:500}

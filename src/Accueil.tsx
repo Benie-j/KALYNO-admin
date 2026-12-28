@@ -29,6 +29,8 @@ export default function Accueil() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setConnected(Boolean(data.session)));
   }, []);
+  const [learners, setLearners] = useState(0);
+  useEffect(() => { supabase.rpc("learner_count").then(({ data }) => setLearners(Number(data) || 0)); }, []);
   const [menu, setMenu] = useState(false);
   const page = window.location.pathname.replace(/\/+$/, "") || "/";
   const on = (...pages: string[]) => pages.includes(page);
@@ -48,6 +50,7 @@ export default function Accueil() {
           <div>
             <h1>Prépare ton BEPC et ton BAC <em>sans rien oublier.</em></h1>
             <p className="lead">Cours, exercices et révisions au même endroit, pour les élèves de Côte d'Ivoire.</p>
+            {learners > 0 && <p className="acc-nb"><strong>+{learners.toLocaleString("fr-FR")}</strong> apprenants</p>}
             <div className="acc-actions">
               <a className="acc-btn" href={connected ? "/espace" : "/inscription"}>{cta}</a>
               <a className="acc-btn line" href="/fonctionnalites">Voir comment ça marche</a>
