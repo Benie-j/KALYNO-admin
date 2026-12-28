@@ -107,9 +107,9 @@
 /* Liens */
 .esp-help{flex-wrap:wrap;gap:8px!important}
 .esp-help a,.acc .esp button.esp-link,.acc.esp-app button.esp-link{text-decoration:none;background:#e8ebf3;border-radius:99px;padding:9px 18px;font-weight:500}
-.esp button.suite{display:block;width:100%;max-width:420px;margin:24px auto 0;padding:15px;font-weight:700}
+.esp-app button.suite{display:block;width:100%;max-width:420px;margin:24px auto 0;padding:15px;font-weight:700}
 .etapes{max-width:560px;margin:0 auto}
-.esp .etapes h2{margin:16px 0}
+.esp-app .etapes h2{margin:16px 0}
 .etape-num{margin:8px 0 6px;color:var(--grey)}
 .etapes progress{width:100%;height:8px;accent-color:var(--ink)}
 .etapes .summary{margin-top:24px;position:static}
@@ -130,18 +130,32 @@
 .billet span{font-size:.82rem;color:#cdd5e1}
 .billet strong{font-size:1.8rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .billet-prix strong{color:var(--sun);font-size:1.35rem}
-.esp .etapes h2{font-size:1.45rem;margin:28px 0 14px}
+.esp-app .etapes h2{font-size:1.45rem;margin:28px 0 14px}
 .etapes .offers{grid-template-columns:1fr}
 .etapes .offer{padding:20px}
 .etapes .offer:has(input:checked){background:#fffaf0;border-color:var(--sun);box-shadow:0 0 0 1px var(--sun)}
 .etapes .offer ul{list-style:none;padding:12px 0 0;margin-top:12px;border-top:1px solid #e3e8ef;display:grid;gap:8px}
 .etapes .offer li::before{content:"✓";font-weight:700;color:var(--ink);margin-right:10px}
 .moyens{display:grid;gap:10px}
-.esp .moyen{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #e3e8ef;border-radius:16px;padding:14px 16px;cursor:pointer}
+.esp-app .moyen{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #e3e8ef;border-radius:16px;padding:14px 16px;cursor:pointer}
 .moyen i{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;font-style:normal;font-weight:800;color:#fff;background:var(--ink)}
 .m-wave i{background:#1bb7ea;color:#06283d}.m-orange i{background:#ff7900;color:#111}.m-mtn i{background:#ffcc00;color:#111}.m-moov i{background:#0057a8}
-.esp .moyen input{order:3;margin-left:auto;width:22px;height:22px;accent-color:var(--ink)}
+.esp-app .moyen input{order:3;margin-left:auto;width:22px;height:22px;accent-color:var(--ink)}
 .moyen:has(input:checked){border-color:var(--ink)!important}
 .rassure{color:var(--grey);font-size:.9rem;text-align:center}
 .barre{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(#0000,var(--bg,#f8fafc) 35%)}
 .barre .suite{margin:0 auto!important;background:var(--sun)!important;border-color:var(--sun)!important;color:var(--ink)!important;font-size:1.05rem}
+
+/* Corrections après essai sur téléphone */
+.esp-app button.suite{display:flex;justify-content:center;width:100%;max-width:560px;min-height:56px;margin:20px auto 0;padding:16px;border:0;border-radius:16px;background:var(--sun);color:var(--ink);font-weight:700;font-size:1.05rem}
+.esp-app button.suite:disabled{opacity:.6}
+.esp-app .moyen{display:grid;grid-template-columns:48px 1fr 22px;align-items:center;gap:14px;margin:0}
+.moyen i{width:48px;height:48px;overflow:hidden}
+.moyen i img{width:100%;height:100%;object-fit:contain;background:#fff}
+.esp-app .moyen input{order:3;width:22px;height:22px;margin:0}
+.moyen span{font-weight:600}
+.history li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px}
+.history li strong{font-size:1.05rem}
+.history li span{grid-column:1/-1;grid-row:2;color:var(--grey)}
+.history li em{grid-column:2;grid-row:1;margin:0;padding:4px 12px;border-radius:99px;background:#eef1f6;font-size:.82rem}
+.history li em.actif{background:#dcf5e6;color:#11643a}

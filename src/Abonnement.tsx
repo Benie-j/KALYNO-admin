@@ -11,6 +11,12 @@ const METHODS = [["wave", "Wave"], ["orange", "Orange Money"], ["mtn", "MTN MoMo
 const fcfa = (n: number) => `${n.toLocaleString("fr-FR")} F`;
 const day = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
+// Logo officiel posé dans public/paiement/<code>.png ; à défaut, l'initiale.
+function Logo({ code, nom }: { code: string; nom: string }) {
+  const [absent, setAbsent] = useState(false);
+  return <i aria-hidden="true">{absent ? nom[0] : <img src={`/paiement/${code}.png`} alt="" onError={() => setAbsent(true)} />}</i>;
+}
+
 async function pay(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("kalyno-pay", { body });
   if (!error) return data;
@@ -149,7 +155,7 @@ export default function Abonnement({ userId, streak, etape }: { userId: string; 
           <h2>Choisis ton moyen de paiement</h2>
           <div className="moyens">{METHODS.map(([v, l]) => <label key={v} className={`moyen m-${v}`}>
             <input type="radio" name="method" checked={method === v} onChange={() => setMethod(v)} />
-            <i aria-hidden="true">{l[0]}</i>
+            <Logo code={v} nom={l} />
             <span>{l}</span>
           </label>)}</div>
           <p className="rassure">Ta formule s'active dès que Jèko confirme le paiement.</p>
@@ -162,7 +168,7 @@ export default function Abonnement({ userId, streak, etape }: { userId: string; 
         <ul>{subs.map(s => <li key={s.starts_at}>
           <strong>{name(s.plan_code)}</strong>
           <span>du {day(s.starts_at)} au {day(s.ends_at)}</span>
-          <em>{new Date(s.ends_at) < new Date() ? "Terminé" : new Date(s.starts_at) > new Date() ? "À venir" : "En cours"}</em>
+          <em className={new Date(s.ends_at) >= new Date() && new Date(s.starts_at) <= new Date() ? "actif" : ""}>{new Date(s.ends_at) < new Date() ? "Terminé" : new Date(s.starts_at) > new Date() ? "À venir" : "En cours"}</em>
         </li>)}</ul>
       </section>}
     </>
