@@ -1,7 +1,9 @@
 import { FormEvent, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
+import "./accueil.css";
 import "./espace.css";
+import Tarifs from "./Tarifs";
 
 type Plan = { code: string; name: string; price_fcfa: number; duration_days: number };
 type Sub = { plan_code: string; starts_at: string; ends_at: string };
@@ -109,10 +111,10 @@ export default function Espace() {
     setBusy(false);
   }
 
-  if (!ready) return <main className="esp">Chargement…</main>;
+  if (!ready) return <main className="acc esp">Chargement…</main>;
 
   if (session && recovery) return (
-    <main className="esp">
+    <main className="acc esp">
       <h1>Nouveau mot de passe</h1>
       <form onSubmit={changePassword}>
         <label>Mot de passe<input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
@@ -123,9 +125,9 @@ export default function Espace() {
   );
 
   if (!session) return (
-    <main className="esp">
-      <a href="/">Retour à l'accueil</a>
-      <h1>KALYNO</h1>
+    <main className="acc esp esp-auth">
+      <a className="acc-logo" href="/">KALYNO</a>
+      <h1>{creating ? "Inscription" : "Connexion"}</h1>
       <p>{creating ? "Créez votre compte élève." : "Connectez-vous avec le même compte que dans l'application."}</p>
       <form onSubmit={submit}>
         <label>E-mail<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
@@ -143,8 +145,8 @@ export default function Espace() {
 
   const current = plans.find(p => p.code === sub?.plan_code);
   return (
-    <main className="esp">
-      <a href="/">Retour à l'accueil</a>
+    <main className="acc esp">
+      <a className="acc-logo" href="/">KALYNO</a>
       <h1>{nickname ? `Bonjour ${nickname}` : "Mon espace"}</h1>
       <p>{session.user.email}</p>
       {message && <p role="alert">{message}</p>}
@@ -162,13 +164,7 @@ export default function Espace() {
           <button>Enregistrer</button>
         </form>}
         <h2>Formules</h2>
-        {plans.map(p => (
-          <section key={p.code} className="esp-plan">
-            <h3>{p.name}</h3>
-            <p>{p.price_fcfa ? `${fcfa(p.price_fcfa)} pour ${p.duration_days} jours` : "Gratuit"}</p>
-            {p.price_fcfa > 0 && <button disabled>Paiement bientôt disponible</button>}
-          </section>
-        ))}
+        <Tarifs />
       </>}
       <button className="esp-link" onClick={() => supabase.auth.signOut({ scope: "local" })}>Me déconnecter</button>
     </main>

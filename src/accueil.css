@@ -70,3 +70,12 @@ html{scroll-behavior:smooth}
 .acc footer h4{margin:0 0 8px}
 .acc footer small{grid-column:1/-1;color:#8b95a7}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.acc article{transition:none}}
+.acc-head{background:linear-gradient(135deg,var(--ink) 45%,#2b4379);padding:72px 16px;text-align:center}
+.acc .acc-head h1{color:#fff;margin:0 0 8px}
+.acc .acc-head p{color:#dbe2f0;margin:0;font-size:1.15rem}
+.acc .acc-soon{margin-top:auto;text-align:center;border:1px dashed #9aa3b5;border-radius:10px;padding:10px;color:var(--grey)}
+.acc-table{overflow-x:auto;margin:40px 0 24px;border:1px solid #e3e8ef;border-radius:10px}
+.acc table{width:100%;min-width:520px;border-collapse:collapse;text-align:center}
+.acc th,.acc td{padding:14px;border-bottom:1px solid #e3e8ef}
+.acc th[scope=row]{text-align:left;font-weight:500}
+.acc thead{background:#f6f8fc}

@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 import "./accueil.css";
-
-type Plan = { code: string; name: string; price_fcfa: number; duration_days: number; generations_per_month: number | null; text_ai_per_month: number | null; voice_sessions_per_month: number | null };
+import Tarifs from "./Tarifs";
 
 const SCREENS = [
   { n: "explorer", t: "Cours", d: "Des leçons qui se suivent pas à pas.", p: ["Matières, thèmes, leçons et séances", "Tu vois où tu en es", "Tu sais ce qui vient ensuite"] },
@@ -10,6 +9,11 @@ const SCREENS = [
   { n: "dojo", t: "Dojo", d: "Revois chaque notion avant de l'oublier.", p: ["Répétition espacée", "Une série à garder", "Des ceintures à gagner"] },
 ];
 const CLASSES = [["3e", "BEPC"], ["Tle A1", "BAC"], ["Tle A2", "BAC"], ["Tle C", "BAC"], ["Tle D", "BAC"], ["CAFOP", "Concours"], ["Classe Privée", "Sur mesure"]];
+const HEADS: Record<string, [string, string]> = {
+  "/fonctionnalites": ["Fonctionnalités", "Cours, exercices, Dojo et suivi : ce que KALYNO fait pour toi."],
+  "/tarifs": ["Tarifs", "Commence gratuitement, puis choisis la formule qui te convient."],
+  "/aide": ["Aide", "Les réponses à tes questions, et comment nous joindre."],
+};
 const STEPS = [["Crée ton compte", "Le même sur le site et dans l'application."], ["Choisis ta classe", "Tu retrouves les matières de ton niveau."], ["Apprends puis entraîne-toi", "Une leçon, puis des exercices."], ["Reviens au Dojo", "Les notions reviennent au bon moment."]];
 const Shot = ({ n, alt }: { n: string; alt: string }) => <img className="acc-phone" src={`/captures/${n}.webp`} alt={alt} width={480} height={967} loading="lazy" />;
 const FAQ = [
@@ -20,13 +24,10 @@ const FAQ = [
 ];
 
 export default function Accueil() {
-  const [plans, setPlans] = useState<Plan[]>([]);
   const [connected, setConnected] = useState(false);
   const [answer, setAnswer] = useState<number | null>(null);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setConnected(Boolean(data.session)));
-    supabase.from("billing_plans").select("code,name,price_fcfa,duration_days,generations_per_month,text_ai_per_month,voice_sessions_per_month")
-      .eq("is_active", true).order("price_fcfa").then(({ data }) => setPlans(data ?? []));
   }, []);
   const [menu, setMenu] = useState(false);
   const page = window.location.pathname.replace(/\/+$/, "") || "/";
@@ -42,6 +43,7 @@ export default function Accueil() {
         <a className="acc-btn small" href={connected ? "/espace" : "/connexion"}>{connected ? "Mon espace" : "Se connecter"}</a>
       </header>
       <main>
+        {HEADS[page] && <div className="acc-head"><h1>{HEADS[page][0]}</h1><p>{HEADS[page][1]}</p></div>}
         {on("/") && <section className="acc-hero">
           <div>
             <h1>Prépare ton BEPC et ton BAC <em>sans rien oublier.</em></h1>
@@ -85,23 +87,16 @@ export default function Accueil() {
         </section>}
         {on("/", "/tarifs") && <section id="formules">
           <h2>Choisis ta formule</h2>
-          <div className="acc-grid">
-            {plans.map(p => <article key={p.code}>
-              <h3>{p.name}</h3>
-              <p className="price">{p.price_fcfa ? `${p.price_fcfa.toLocaleString("fr-FR")} F` : "0 F"}</p>
-              {p.price_fcfa > 0 && <p>pour {p.duration_days} jours</p>}
-              <ul>
-                {!!p.generations_per_month && <li>{p.generations_per_month} générations d'exercices par mois</li>}
-                {!!p.text_ai_per_month && <li>{p.text_ai_per_month} demandes à l'IA par mois</li>}
-                {!!p.voice_sessions_per_month && <li>{p.voice_sessions_per_month} séances vocales par mois</li>}
-              </ul>
-              <a className="acc-btn" href={connected ? "/espace" : "/inscription"}>{p.price_fcfa ? "Choisir" : "Commencer"}</a>
-            </article>)}
-          </div>
+          <Tarifs href={connected ? "/espace" : "/inscription"} />
         </section>}
         {on("/", "/tarifs", "/aide") && <section id="faq" className="acc-faq">
           <h2>Questions fréquentes</h2>
           {FAQ.map(([q, r]) => <details key={q}><summary>{q}</summary><p>{r}</p></details>)}
+        </section>}
+        {on("/aide") && <section className="acc-ink"><h2>Nous contacter</h2>
+          <div className="acc-classes"><a href="tel:+2250574420986"><strong>Téléphone</strong><span>+225 05 74 42 09 86</span></a>
+            <a href="mailto:ngoranjunior945@gmail.com"><strong>E-mail</strong><span>ngoranjunior945@gmail.com</span></a>
+            <a href="/legal/suppression-compte.html"><strong>Mon compte</strong><span>Le supprimer</span></a></div>
         </section>}
         <section className="acc-end"><h2>Ta prochaine révision commence ici</h2><a className="acc-btn" href={connected ? "/espace" : "/inscription"}>{cta}</a></section>
       </main>
