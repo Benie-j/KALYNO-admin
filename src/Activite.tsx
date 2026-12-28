@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
-import Historique from "./Historique";
 
 type Data = { seances: number; lecons: number; exercices: number; cartes: number; aRevoir: number; jours: { nom: string; n: number }[]; reussite: number | null };
 
@@ -57,7 +56,6 @@ export default function Activite({ userId }: { userId: string }) {
           <p><strong>{data.reussite === null ? "–" : `${data.reussite} %`}</strong> de réussite sur 7 jours</p>
         </div>
       </div>
-      <Historique userId={userId} />
     </div>
   );
 }
