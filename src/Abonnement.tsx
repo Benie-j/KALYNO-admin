@@ -162,15 +162,6 @@ export default function Abonnement({ userId, streak, etape }: { userId: string; 
           <div className="barre"><button className="suite" disabled={busy} onClick={submit}>{busy ? "Ouverture du paiement…" : `Payer ${fcfa(total(plan.price_fcfa, months))}`}</button></div>
         </>}
       </div>}
-
-      {etape === "" && subs.length > 0 && <section className="history">
-        <h3>Mes abonnements</h3>
-        <ul>{subs.map(s => <li key={s.starts_at}>
-          <strong>{name(s.plan_code)}</strong>
-          <span>du {day(s.starts_at)} au {day(s.ends_at)}</span>
-          <em className={new Date(s.ends_at) >= new Date() && new Date(s.starts_at) <= new Date() ? "actif" : ""}>{new Date(s.ends_at) < new Date() ? "Terminé" : new Date(s.starts_at) > new Date() ? "À venir" : "En cours"}</em>
-        </li>)}</ul>
-      </section>}
     </>
   );
 }
