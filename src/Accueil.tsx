@@ -14,7 +14,7 @@ const HEADS: Record<string, [string, string]> = {
   "/tarifs": ["Tarifs", "Commence gratuitement, puis choisis la formule qui te convient."],
   "/aide": ["Aide", "Les réponses à tes questions, et comment nous joindre."],
 };
-const STEPS = [["Apprends", "Suis la leçon séance par séance."], ["Entraîne-toi", "Fais les exercices de la leçon."], ["Explique", "Raconte la leçon à KALYNO, à voix haute."], ["Retiens", "Le Dojo te fait revoir les notions au bon moment."]];
+const STEPS = [["Crée ton compte", "Le même sur le site et dans l'application."], ["Choisis ta classe", "Tu retrouves les matières de ton niveau."], ["Apprends puis entraîne-toi", "Une leçon, puis des exercices."], ["Reviens au Dojo", "Les notions reviennent au bon moment."]];
 const Shot = ({ n, alt }: { n: string; alt: string }) => <img className="acc-phone" src={`/captures/${n}.webp`} alt={alt} width={480} height={967} loading="lazy" />;
 const FAQ = [
   ["Faut-il un autre compte que celui de l'application ?", "Non, c'est le même compte."],
@@ -46,26 +46,16 @@ export default function Accueil() {
         {HEADS[page] && <div className="acc-head"><h1>{HEADS[page][0]}</h1><p>{HEADS[page][1]}</p></div>}
         {on("/") && <section className="acc-hero">
           <div>
-            <h1>Si tu sais l'expliquer, tu l'as compris.</h1>
-            <p className="lead">Prépare ton BEPC ou ton BAC : apprends la leçon, entraîne-toi, puis explique-la à KALYNO avec tes mots.</p>
+            <h1>Prépare ton BEPC et ton BAC <em>sans rien oublier.</em></h1>
+            <p className="lead">Cours, exercices et révisions au même endroit, pour les élèves de Côte d'Ivoire.</p>
             <div className="acc-actions">
               <a className="acc-btn" href={connected ? "/espace" : "/inscription"}>{cta}</a>
               <a className="acc-btn line" href="/fonctionnalites">Voir comment ça marche</a>
             </div>
           </div>
-          <figure className="acc-talk">
-            <figcaption>Explique à KALYNO · Racines carrées</figcaption>
-            <p className="him">C'est quoi la définition d'une racine carrée, en fait ?</p>
-            <p className="me">C'est le nombre positif qui, multiplié par lui-même, redonne le nombre de départ.</p>
-            <p className="him">Ah ! Donc la racine de 9, c'est 3 ?</p>
-            <small>Exemple de conversation. À la fin, tu reçois un bilan : ce qui est clair et ce qu'il faut relire.</small>
-          </figure>
+          <Shot n="dojo" alt="Le Dojo de KALYNO" />
         </section>}
-        {on("/", "/fonctionnalites") && <section className="acc-ink">
-          <h2>Ton parcours pour chaque leçon</h2>
-          <ol className="acc-steps">{STEPS.map(([t, d]) => <li key={t}><strong>{t}</strong><span>{d}</span></li>)}</ol>
-        </section>}
-        {on("/fonctionnalites") && <section>
+        {on("/", "/fonctionnalites") && <section>
           <h2>Trois outils pour réussir ton année</h2>
           <p className="acc-sub">Tout ce qu'il faut pour apprendre, t'entraîner et retenir.</p>
           <div className="acc-tools">{SCREENS.map(x => <article key={x.n}>
@@ -75,6 +65,10 @@ export default function Accueil() {
             <a className="acc-btn" href={connected ? "/espace" : "/inscription"}>Commencer</a></div>
           </article>)}</div>
         </section>}
+        {on("/", "/fonctionnalites") && <section className="acc-split">
+          <div><h2>Explique à KALYNO</h2><p>Si tu sais l'expliquer, tu l'as compris. KALYNO joue un camarade qui n'a pas compris la leçon : tu lui réponds à voix haute, puis tu reçois un bilan de ce qui est clair et de ce qu'il faut relire.</p></div>
+          <Shot n="expliquer" alt="Écran Explique à KALYNO dans l'application" />
+        </section>}
         {on("/fonctionnalites") && <section className="acc-split">
           <div><h2>Sache si tu es prêt</h2><p>Préparation à l'examen, historique de tes réponses et cartes maîtrisées.</p></div>
           <Shot n="progression" alt="Suivi de progression dans KALYNO" />
@@ -83,7 +77,11 @@ export default function Accueil() {
           <h2>Quelle est ta classe ?</h2>
           <div className="acc-classes">{CLASSES.map(([c, e]) => <a key={c} href={connected ? "/espace" : "/inscription"}><strong>{c}</strong><span>{e}</span></a>)}</div>
         </section>}
-        {on("/fonctionnalites") && <section className="acc-split">
+        {on("/", "/fonctionnalites") && <section>
+          <h2>Comment ça marche</h2>
+          <ol className="acc-steps">{STEPS.map(([t, d]) => <li key={t}><strong>{t}</strong><span>{d}</span></li>)}</ol>
+        </section>}
+        {on("/", "/fonctionnalites") && <section className="acc-split">
           <div><h2>Essaie une question</h2><p>Une réponse, et tu as tout de suite l'explication.</p></div>
           <div className="acc-demo">
             <h3>Combien font 3/4 + 1/8 ?</h3>

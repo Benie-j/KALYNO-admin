@@ -79,30 +79,3 @@ html{scroll-behavior:smooth}
 .acc th,.acc td{padding:14px;border-bottom:1px solid #e3e8ef}
 .acc th[scope=row]{text-align:left;font-weight:500}
 .acc thead{background:#f6f8fc}
-
-/* Refonte : mêmes couleurs que l'application */
-.acc{--ink:#14213D;--cream:#FFF9F0;--mist:#E8EBF3;--sand:#F1E3CF;--title:#14213D;--grey:#5F6B85}
-.acc header{background:var(--cream);box-shadow:0 1px 0 var(--sand)}
-.acc nav a[aria-current]{color:var(--ink);text-decoration:underline 2px;text-underline-offset:8px}
-.acc h2{text-align:left}
-.acc .acc-sub{text-align:left;margin-left:0}
-.acc .acc-btn{border-radius:16px;font-weight:600}
-.acc .acc-hero{background:var(--cream);color:var(--ink);min-height:0}
-.acc .acc-hero .lead{color:var(--grey)}
-.acc .acc-hero .acc-btn{background:var(--ink);border-color:var(--ink);color:#fff}
-.acc .acc-hero .acc-btn.line{background:transparent;color:var(--ink)}
-.acc-talk{margin:0;display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--sand);border-radius:28px;padding:20px}
-.acc-talk figcaption{font-weight:600}
-.acc .acc-talk p{margin:0;padding:12px 16px;border-radius:18px;max-width:85%}
-.acc .acc-talk .him{background:var(--mist);color:var(--ink);border-bottom-left-radius:4px}
-.acc .acc-talk .me{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:4px}
-.acc-talk small{color:var(--grey)}
-.acc .acc-ink{background:var(--mist)}
-.acc .acc-steps{text-align:left;gap:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.acc .acc-steps li{display:grid;grid-template-columns:44px 1fr;column-gap:16px;align-items:start;padding:0 16px 28px 0}
-.acc .acc-steps li::before{grid-row:span 2;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;font-size:1.1rem;line-height:44px;text-align:center}
-.acc .acc-classes a{border-color:var(--sand);border-radius:18px;text-align:left}
-.acc .acc-classes a:hover{border-color:var(--ink)}
-.acc-head{background:var(--cream);text-align:left;padding:56px max(16px,calc((100% - 1200px)/2))}
-.acc .acc-head h1{color:var(--ink)}
-.acc .acc-head p{color:var(--grey)}
