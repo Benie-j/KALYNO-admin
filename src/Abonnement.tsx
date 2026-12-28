@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import Durees from "./Durees";
+import { total } from "./remises";
 
 type Plan = { code: string; name: string; price_fcfa: number; duration_days: number; generations_per_month: number; text_ai_per_month: number };
 type Sub = { plan_code: string; starts_at: string; ends_at: string };
 type Status = { name: string; access: "trial" | "paid" | "expired"; budget: number; remaining: number; renews_on: string };
 
 const METHODS = [["wave", "Wave"], ["orange", "Orange Money"], ["mtn", "MTN MoMo"], ["moov", "Moov Money"], ["djamo", "Djamo"]];
-const MONTHS = [1, 3, 9];
 const fcfa = (n: number) => `${n.toLocaleString("fr-FR")} F`;
 const day = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
@@ -113,10 +114,7 @@ export default function Abonnement({ userId, streak }: { userId: string; streak:
           </fieldset>
           <fieldset>
             <legend>Durée</legend>
-            <div className="chips">{MONTHS.map(m => <label key={m}>
-              <input type="radio" name="months" checked={months === m} onChange={() => setMonths(m)} />
-              <span>{m * (plan?.duration_days ?? 30)} jours</span>
-            </label>)}</div>
+            {plan && <Durees prix={plan.price_fcfa} jours={plan.duration_days} mois={months} choisir={setMonths} />}
           </fieldset>
           <fieldset>
             <legend>Moyen de paiement</legend>
@@ -131,7 +129,8 @@ export default function Abonnement({ userId, streak }: { userId: string; streak:
           <p><span>Formule</span><strong>{plan?.name.replace("KALYNO ", "")}</strong></p>
           <p><span>Durée</span><strong>{months * (plan?.duration_days ?? 30)} jours</strong></p>
           <p><span>Paiement</span><strong>{METHODS.find(m => m[0] === method)?.[1]}</strong></p>
-          <p className="total"><span>À payer</span><strong>{fcfa((plan?.price_fcfa ?? 0) * months)}</strong></p>
+          {months > 1 && plan && <p className="eco"><span>Réduction</span><strong>−{fcfa(plan.price_fcfa * months - total(plan.price_fcfa, months))}</strong></p>}
+          <p className="total"><span>À payer</span><strong>{fcfa(total(plan?.price_fcfa ?? 0, months))}</strong></p>
           <button disabled={busy || !plan} onClick={submit}>{busy ? "Ouverture du paiement…" : "Payer"}</button>
           <small>Votre formule s'active dès que Jèko confirme le paiement.</small>
         </aside>

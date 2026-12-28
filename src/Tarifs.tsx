@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import Durees from "./Durees";
 
 type Plan = { code: string; name: string; price_fcfa: number; duration_days: number; generations_per_month: number; text_ai_per_month: number };
 // Les formules inactives ne sont pas lisibles publiquement : valeurs de repli, remplacées par la base dès qu'elles sont actives.
@@ -40,6 +41,9 @@ export default function Tarifs({ href }: { href?: string }) {
           <h3>{label}</h3>
           <div className="cmp-row">{plans.map(p => <p key={p.code} className={col(p)}>{value(p)}</p>)}</div>
         </div>)}
+        <h3>Plus la durée est longue, moins tu paies</h3>
+        {sel.price_fcfa ? <Durees prix={sel.price_fcfa} jours={sel.duration_days} />
+          : <p>Découverte est gratuite. Touche Access ou Pro pour voir les réductions.</p>}
         <div className="cmp-cta">
           {!sel.available ? <span className="acc-soon">{short(sel)} : bientôt disponible</span>
             : href && <a className="acc-btn" href={href}>{sel.price_fcfa ? `Choisir ${short(sel)}` : "Commencer gratuitement"}</a>}

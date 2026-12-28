@@ -109,3 +109,16 @@ html{scroll-behavior:smooth}
 .acc nav{gap:4px}
 .acc footer a{background:linear-gradient(currentColor,currentColor) left bottom/0 2px no-repeat;width:fit-content;transition:background-size .25s,color .25s}
 .acc footer a:hover,.acc footer a:active{background-size:100% 2px;color:#fff}
+
+/* Durées et réductions */
+.durees{display:grid;gap:10px}
+.durees>*{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;text-align:left;width:100%;background:#fff;border:2px solid #e3e8ef;border-radius:14px;padding:14px 16px;color:#14213D}
+.acc .durees button{font:inherit;cursor:pointer;background:#fff;color:#14213D;border:2px solid #e3e8ef}
+.acc .durees button.on{border-color:#14213D;background:#e8ebf3}
+.duree-nom{font-weight:600}
+.durees em{justify-self:end;font-style:normal;font-weight:700;font-size:.85rem;background:#F77F00;color:#14213D;border-radius:99px;padding:2px 10px}
+.duree-prix{grid-column:1;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.duree-prix s{color:#5f6570}
+.duree-prix strong{font-size:1.4rem}
+.durees small{grid-column:1/-1;color:#5f6570}
+.acc .summary .eco strong{color:#15803d}
