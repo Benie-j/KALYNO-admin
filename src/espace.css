@@ -159,3 +159,38 @@
 .history li span{grid-column:1/-1;grid-row:2;color:var(--grey)}
 .history li em{grid-column:2;grid-row:1;margin:0;padding:4px 12px;border-radius:99px;background:#eef1f6;font-size:.82rem}
 .history li em.actif{background:#dcf5e6;color:#11643a}
+
+/* Paiement compact : chaque étape tient sur un écran de téléphone */
+.esp-app:has(.etapes) .esp-bar{padding-top:4px;padding-bottom:4px}
+.esp-app:has(.etapes) .acc-logo{font-size:1.15rem}
+.esp-app:has(.etapes) .esp-bar .esp-link{padding:5px 12px;font-size:.85rem}
+.esp-app:has(.etapes) .esp-main{padding:8px 12px 12px}
+.acc .etapes>.esp-link{padding:4px 12px;font-size:.85rem}
+.etapes{padding-bottom:0}
+.etapes .fil{margin:6px 0 10px}
+.etapes .fil li{border-top-width:4px;padding-top:2px;font-size:.75rem}
+.etapes .billet{border-radius:14px}
+.etapes .billet>div{gap:0;padding:8px 12px}
+.etapes .billet span{font-size:.72rem}
+.etapes .billet strong{font-size:1.15rem}
+.esp-app .etapes h2{font-size:1.1rem;margin:10px 0 8px}
+.etapes .offers{gap:8px}
+.etapes .offer{padding:10px 12px;border-radius:12px}
+.etapes .offer input{top:12px;right:12px;width:18px;height:18px}
+.etapes .offer strong{font-size:.95rem}
+.etapes .offer b{font-size:1.25rem;margin:0}
+.etapes .offer ul{gap:0;margin-top:4px;padding-top:4px;font-size:.8rem;line-height:1.4}
+.etapes .durees{gap:8px}
+.etapes .durees>*{gap:0 10px;padding:8px 12px;border-radius:12px}
+.etapes .duree-prix strong{font-size:1.1rem}
+.etapes .durees small{font-size:.78rem}
+.etapes .moyens{gap:6px}
+.esp-app .etapes .moyen{grid-template-columns:32px 1fr 18px;gap:10px;padding:6px 12px;border-radius:12px}
+.etapes .moyen i{width:32px;height:32px;border-radius:8px}
+.esp-app .etapes .moyen input{width:18px;height:18px}
+.etapes .rassure{font-size:.78rem;margin:8px 0 0}
+.etapes .barre{padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}
+.esp-app .etapes button.suite{min-height:46px;margin:0 auto;padding:10px;border-radius:12px;font-size:1rem}
+.etapes .offer{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:8px}
+.etapes .offer b{justify-self:end;margin-right:26px}
+.etapes .offer ul{grid-column:1/-1}
