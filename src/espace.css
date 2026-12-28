@@ -4,8 +4,8 @@
 .esp h2{margin-top:48px}
 .esp form{display:grid;gap:14px;max-width:420px;margin:20px 0}
 .esp label{display:grid;gap:6px;font-weight:500}
-.esp input{font:inherit;padding:12px;border:1px solid #cdd5e1;border-radius:10px;width:100%}
-.esp input:focus{outline:3px solid var(--sun);border-color:var(--sun)}
+.esp input,.esp select{font:inherit;padding:12px;border:1px solid #cdd5e1;border-radius:10px;width:100%}
+.esp input:focus,.esp select:focus{outline:3px solid var(--sun);border-color:var(--sun)}
 .esp button{font:inherit;font-weight:500;padding:12px 20px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
 .esp button:disabled{opacity:.5;cursor:default}
 .esp button.esp-alt{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;max-width:420px;background:#fff;color:var(--title);border-color:#cdd5e1}

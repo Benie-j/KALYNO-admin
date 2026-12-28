@@ -4,11 +4,8 @@ import { supabase } from "./lib/supabase";
 import "./accueil.css";
 import "./espace.css";
 import Tarifs from "./Tarifs";
+import Abonnement from "./Abonnement";
 
-type Plan = { code: string; name: string; price_fcfa: number; duration_days: number };
-type Sub = { plan_code: string; starts_at: string; ends_at: string };
-
-const fcfa = (n: number) => `${n.toLocaleString("fr-FR")} F`;
 const G = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
     <path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.900-6.900C35.900 2.400 30.400 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/>
@@ -17,7 +14,6 @@ const G = () => (
     <path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/>
   </svg>
 );
-const day = (d: string) => new Date(d).toLocaleDateString("fr-FR", { dateStyle: "long" });
 
 export default function Espace() {
   const [session, setSession] = useState<Session | null>(null);
@@ -27,9 +23,6 @@ export default function Espace() {
   const [creating, setCreating] = useState(() => location.pathname.startsWith("/inscription"));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [sub, setSub] = useState<Sub | null>(null);
-  const [loaded, setLoaded] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const userId = session?.user.id;
   useEffect(() => { if (userId && location.pathname !== "/espace") history.replaceState(null, "", "/espace" + location.search + location.hash); }, [userId]);
@@ -62,24 +55,6 @@ export default function Espace() {
     if (failure) setMessage(`La connexion n'a pas abouti : ${failure}`);
     return () => data.subscription.unsubscribe();
   }, []);
-
-  useEffect(() => {
-    setLoaded(false); setSub(null);
-    if (!userId) return;
-    let cancelled = false;
-    (async () => {
-      const [p, s] = await Promise.all([
-        supabase.from("billing_plans").select("code,name,price_fcfa,duration_days").eq("is_active", true).order("price_fcfa"),
-        supabase.from("user_subscriptions").select("plan_code,starts_at,ends_at").eq("user_id", userId)
-          .lte("starts_at", new Date().toISOString()).gt("ends_at", new Date().toISOString())
-          .order("ends_at", { ascending: false }).limit(1),
-      ]);
-      if (cancelled) return;
-      if (p.error || s.error) { setMessage("Chargement impossible. Vérifiez votre connexion puis actualisez la page."); return; }
-      setPlans(p.data); setSub(s.data[0] ?? null); setLoaded(true);
-    })();
-    return () => { cancelled = true; };
-  }, [userId]);
 
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setMessage("");
@@ -143,21 +118,16 @@ export default function Espace() {
     </main>
   );
 
-  const current = plans.find(p => p.code === sub?.plan_code);
   return (
     <main className="acc esp">
       <a className="acc-logo" href="/">KALYNO</a>
       <h1>{nickname ? `Bonjour ${nickname}` : "Mon espace"}</h1>
       <p>{session.user.email}</p>
       {message && <p role="alert">{message}</p>}
-      {loaded && <>
-        <section className="esp-status">
-          {sub ? <>Formule <strong>{current?.name ?? sub.plan_code}</strong> active jusqu'au {day(sub.ends_at)}.</>
-               : <>Aucun abonnement payant actif.</>}
-        </section>
+      <>
+        <Abonnement userId={userId!} />
         <div className="esp-stats">
           <section><strong>{streak ?? 0}</strong>jour(s) de série</section>
-          <section><strong>{sub ? Math.ceil((new Date(sub.ends_at).getTime() - Date.now()) / 86400000) : 0}</strong>jour(s) d'abonnement</section>
         </div>
         {nickname !== null && <form onSubmit={saveNickname}>
           <label>Mon pseudo<input required maxLength={30} value={nickname} onChange={e => setNickname(e.target.value)} /></label>
@@ -165,7 +135,7 @@ export default function Espace() {
         </form>}
         <h2>Formules</h2>
         <Tarifs />
-      </>}
+      </>
       <button className="esp-link" onClick={() => supabase.auth.signOut({ scope: "local" })}>Me déconnecter</button>
     </main>
   );

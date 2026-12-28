@@ -40,7 +40,7 @@ export default function Tarifs({ href }: { href?: string }) {
         <thead><tr><th scope="col">Comparer</th>{plans.map(p => <th scope="col" key={p.code}>{p.name.replace("KALYNO ", "")}</th>)}</tr></thead>
         <tbody>{rows.map(([label, value]) => <tr key={label}><th scope="row">{label}</th>{plans.map(p => <td key={p.code}>{value(p)}</td>)}</tr>)}</tbody>
       </table></div>
-      <p className="acc-sub">Le paiement en ligne par Mobile Money est en préparation.</p>
+      <p className="acc-sub">Paiement par Mobile Money depuis votre espace élève.</p>
     </>
   );
 }
