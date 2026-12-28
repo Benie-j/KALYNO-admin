@@ -18,7 +18,10 @@ async function pay(body: Record<string, unknown>) {
   throw new Error(detail?.error?.message ?? "Paiement indisponible. Réessayez.");
 }
 
-export default function Abonnement({ userId, streak }: { userId: string; streak: number | null }) {
+export type Etape = "" | "formule" | "duree" | "paiement";
+const aller = (e: Etape) => { location.hash = e; };
+
+export default function Abonnement({ userId, streak, etape }: { userId: string; streak: number | null; etape: Etape }) {
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [subs, setSubs] = useState<Sub[]>([]);
   const [status, setStatus] = useState<Status | null>(null);
@@ -45,7 +48,7 @@ export default function Abonnement({ userId, streak }: { userId: string; streak:
     const refresh = async () => {
       try {
         const r = await pay({ action: "check" });
-        if (!cancelled && r?.paid) setMessage("Paiement reçu. Votre formule est active.");
+        if (!cancelled && r?.paid) { setMessage("Paiement reçu. Votre formule est active."); history.replaceState(null, "", location.pathname); dispatchEvent(new HashChangeEvent("hashchange")); }
       } catch { /* l'état affiché reste celui de la base */ }
       if (!cancelled) await load();
     };
@@ -67,6 +70,8 @@ export default function Abonnement({ userId, streak }: { userId: string; streak:
   }
 
   const plan = plans?.find(p => p.code === code);
+  const numero = etape === "formule" ? 1 : etape === "duree" ? 2 : 3;
+  useEffect(() => { window.scrollTo(0, 0); }, [etape]);
   const name = (c: string) => plans?.find(p => p.code === c)?.name ?? "KALYNO";
   const lastEnd = subs.length ? subs[0].ends_at : null;
   const daysLeft = status?.access === "paid" && lastEnd ? Math.max(0, Math.ceil((new Date(lastEnd).getTime() - Date.now()) / 86400000)) : null;
@@ -76,67 +81,76 @@ export default function Abonnement({ userId, streak }: { userId: string; streak:
     <>
       {message && <p className="esp-note" role="alert">{message}</p>}
 
-      <section className="pass" aria-busy={!status}>
-        {!status ? <p>Chargement de votre formule…</p> : <>
-          <div>
-            <h2>{status.name}</h2>
-            <p>{status.access === "paid" && lastEnd ? `Active jusqu'au ${day(lastEnd)}`
-              : status.access === "trial" ? `Se termine le ${status.renews_on}`
-              : "Votre compte et votre progression sont conservés."}</p>
-          </div>
-          <dl>
-            <div className="pass-credit">
-              <dt>Crédit IA restant</dt>
-              <dd>{credit} %</dd>
-              <meter min={0} max={100} value={credit} aria-label="Crédit IA restant" />
+      {etape === "" && <>
+        <section className="pass" aria-busy={!status}>
+          {!status ? <p>Chargement de votre formule…</p> : <>
+            <div>
+              <h2>{status.name}</h2>
+              <p>{status.access === "paid" && lastEnd ? `Active jusqu'au ${day(lastEnd)}`
+                : status.access === "trial" ? `Se termine le ${status.renews_on}`
+                : "Votre compte et votre progression sont conservés."}</p>
             </div>
-            {daysLeft !== null && <div><dt>Jours restants</dt><dd>{daysLeft}</dd></div>}
-            <div><dt>Série en cours</dt><dd>{streak ?? 0} j</dd></div>
-          </dl>
-        </>}
-      </section>
+            <dl>
+              <div className="pass-credit">
+                <dt>Crédit IA restant</dt>
+                <dd>{credit} %</dd>
+                <meter min={0} max={100} value={credit} aria-label="Crédit IA restant" />
+              </div>
+              {daysLeft !== null && <div><dt>Jours restants</dt><dd>{daysLeft}</dd></div>}
+              <div><dt>Série en cours</dt><dd>{streak ?? 0} j</dd></div>
+            </dl>
+          </>}
+        </section>
 
-      {plans && plans.length === 0 && <p className="esp-note">Aucune formule n'est en vente pour le moment.</p>}
-      {plans && plans.length > 0 && <div className="shop">
-        <div>
-          <fieldset>
-            <legend>{subs.length ? "Renouveler ou changer de formule" : "Choisir une formule"}</legend>
-            <div className="offers">{plans.map(p => <label key={p.code} className="offer">
-              <input type="radio" name="plan" checked={code === p.code} onChange={() => setCode(p.code)} />
-              <strong>{p.name.replace("KALYNO ", "")}</strong>
-              <b>{fcfa(p.price_fcfa)}<small> / {p.duration_days} jours</small></b>
-              <ul>
-                <li>{p.generations_per_month} générations d'exercices</li>
-                <li>{p.text_ai_per_month.toLocaleString("fr-FR")} demandes à l'IA</li>
-                <li>Séances vocales sur le crédit IA</li>
-              </ul>
-            </label>)}</div>
-          </fieldset>
-          <fieldset>
-            <legend>Durée</legend>
-            {plan && <Durees prix={plan.price_fcfa} jours={plan.duration_days} mois={months} choisir={setMonths} />}
-          </fieldset>
-          <fieldset>
-            <legend>Moyen de paiement</legend>
-            <div className="chips">{METHODS.map(([v, l]) => <label key={v}>
-              <input type="radio" name="method" checked={method === v} onChange={() => setMethod(v)} />
-              <span>{l}</span>
-            </label>)}</div>
-          </fieldset>
-        </div>
-        <aside className="summary">
-          <h3>Récapitulatif</h3>
-          <p><span>Formule</span><strong>{plan?.name.replace("KALYNO ", "")}</strong></p>
-          <p><span>Durée</span><strong>{months * (plan?.duration_days ?? 30)} jours</strong></p>
-          <p><span>Paiement</span><strong>{METHODS.find(m => m[0] === method)?.[1]}</strong></p>
-          {months > 1 && plan && <p className="eco"><span>Réduction</span><strong>−{fcfa(plan.price_fcfa * months - total(plan.price_fcfa, months))}</strong></p>}
-          <p className="total"><span>À payer</span><strong>{fcfa(total(plan?.price_fcfa ?? 0, months))}</strong></p>
-          <button disabled={busy || !plan} onClick={submit}>{busy ? "Ouverture du paiement…" : "Payer"}</button>
-          <small>Votre formule s'active dès que Jèko confirme le paiement.</small>
-        </aside>
+        {plans && plans.length === 0 && <p className="esp-note">Aucune formule n'est en vente pour le moment.</p>}
+        {plans && plans.length > 0 && <button className="suite" onClick={() => aller("formule")}>{subs.length ? "Renouveler ou changer de formule" : "S'abonner"}</button>}
+      </>}
+
+      {etape !== "" && !plans && <p>Chargement des formules…</p>}
+
+      {etape !== "" && plan && <div className="etapes">
+        <button className="esp-link" onClick={() => history.back()}>← Retour</button>
+        <p className="etape-num">Étape {numero} sur 3</p>
+        <progress max={3} value={numero} aria-label="Avancement" />
+
+        {etape === "formule" && <>
+          <h2>Choisis ta formule</h2>
+          <div className="offers">{plans!.map(p => <label key={p.code} className="offer">
+            <input type="radio" name="plan" checked={code === p.code} onChange={() => setCode(p.code)} />
+            <strong>{p.name.replace("KALYNO ", "")}</strong>
+            <b>{fcfa(p.price_fcfa)}<small> / {p.duration_days} jours</small></b>
+            <ul>
+              <li>{p.generations_per_month} générations d'exercices</li>
+              <li>{p.text_ai_per_month.toLocaleString("fr-FR")} demandes à l'IA</li>
+              <li>Séances vocales sur le crédit IA</li>
+            </ul>
+          </label>)}</div>
+          <button className="suite" onClick={() => aller("duree")}>Continuer</button>
+        </>}
+
+        {etape === "duree" && <>
+          <h2>Choisis la durée</h2>
+          <Durees prix={plan.price_fcfa} jours={plan.duration_days} mois={months} choisir={setMonths} />
+          <button className="suite" onClick={() => aller("paiement")}>Continuer</button>
+        </>}
+
+        {etape === "paiement" && <>
+          <h2>Choisis ton moyen de paiement</h2>
+          <div className="chips">{METHODS.map(([v, l]) => <label key={v}>
+            <input type="radio" name="method" checked={method === v} onChange={() => setMethod(v)} />
+            <span>{l}</span>
+          </label>)}</div>
+          <div className="summary">
+            <p><span>Formule</span><strong>{plan.name.replace("KALYNO ", "")}</strong></p>
+            <p><span>Durée</span><strong>{months * plan.duration_days} jours</strong></p>
+            <p className="total"><span>À payer</span><strong>{fcfa(total(plan.price_fcfa, months))}</strong></p>
+            <button disabled={busy} onClick={submit}>{busy ? "Ouverture du paiement…" : "Payer"}</button>
+            <small>Ta formule s'active dès que Jèko confirme le paiement.</small>
+          </div>
+        </>}
       </div>}
 
-      {subs.length > 0 && <section className="history">
+      {etape === "" && subs.length > 0 && <section className="history">
         <h3>Mes abonnements</h3>
         <ul>{subs.map(s => <li key={s.starts_at}>
           <strong>{name(s.plan_code)}</strong>

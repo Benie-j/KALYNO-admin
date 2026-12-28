@@ -3,7 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import "./accueil.css";
 import "./espace.css";
-import Abonnement from "./Abonnement";
+import Abonnement, { type Etape } from "./Abonnement";
 import Activite from "./Activite";
 
 const G = () => (
@@ -15,7 +15,18 @@ const G = () => (
   </svg>
 );
 
+const lireEtape = (): Etape => {
+  const h = location.hash.slice(1);
+  return h === "formule" || h === "duree" || h === "paiement" ? h : "";
+};
+
 export default function Espace() {
+  const [etape, setEtape] = useState<Etape>(lireEtape);
+  useEffect(() => {
+    const suivre = () => setEtape(lireEtape());
+    addEventListener("hashchange", suivre);
+    return () => removeEventListener("hashchange", suivre);
+  }, []);
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [email, setEmail] = useState("");
@@ -127,9 +138,10 @@ export default function Espace() {
         <button className="esp-link" onClick={() => supabase.auth.signOut({ scope: "local" })}>Me déconnecter</button>
       </div>
       <main className="esp-main">
-        <h1>{nickname ? `Bonjour ${nickname}` : "Mon espace"}</h1>
+        {!etape && <h1>{nickname ? `Bonjour ${nickname}` : "Mon espace"}</h1>}
         {message && <p className="esp-note" role="alert">{message}</p>}
-        <Abonnement userId={userId!} streak={streak} />
+        <Abonnement userId={userId!} streak={streak} etape={etape} />
+        {!etape && <>
         <Activite userId={userId!} />
         <section className="account">
           <h3>Mon compte</h3>
@@ -140,6 +152,7 @@ export default function Espace() {
           </form>}
         </section>
         <p className="esp-help"><a href="/legal/aide.html">Centre d'aide</a> <a href="/legal/conditions.html">Conditions</a> <a href="/legal/confidentialite.html">Confidentialité</a></p>
+        </>}
       </main>
     </div>
   );
