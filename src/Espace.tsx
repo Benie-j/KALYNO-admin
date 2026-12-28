@@ -151,7 +151,7 @@ export default function Espace() {
             <button>Enregistrer</button>
           </form>}
         </section>
-        <p className="esp-help"><a href="/legal/aide.html">Centre d'aide</a> <a href="/legal/conditions.html">Conditions</a> <a href="/legal/confidentialite.html">Confidentialité</a></p>
+        <p className="esp-help"><a href="/aide">Centre d'aide</a> <a href="/legal/conditions.html">Conditions</a> <a href="/legal/confidentialite.html">Confidentialité</a></p>
         </>}
       </main>
     </div>

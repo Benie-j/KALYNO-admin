@@ -31,6 +31,13 @@ export default function Accueil() {
   }, []);
   const [learners, setLearners] = useState(0);
   useEffect(() => { supabase.rpc("learner_count").then(({ data }) => setLearners(Number(data) || 0)); }, []);
+  // Questions gérées dans l'administration : la page Aide sert au site comme à l'application.
+  const [faq, setFaq] = useState<{ category: string; question: string; answer: string }[]>([]);
+  useEffect(() => {
+    if (window.location.pathname.replace(/\/+$/, "") !== "/aide") return;
+    supabase.from("faq_items").select("category,question,answer").order("order_index").order("question")
+      .then(({ data }) => setFaq(data ?? []));
+  }, []);
   const [menu, setMenu] = useState(false);
   const page = window.location.pathname.replace(/\/+$/, "") || "/";
   const on = (...pages: string[]) => pages.includes(page);
@@ -98,7 +105,12 @@ export default function Accueil() {
         </section>}
         {on("/", "/tarifs", "/aide") && <section id="faq" className="acc-faq">
           <h2>Questions fréquentes</h2>
-          {FAQ.map(([q, r]) => <details key={q}><summary>{q}</summary><p>{r}</p></details>)}
+          {on("/aide") && faq.length > 0
+            ? [...new Set(faq.map(f => f.category))].map(c => <div key={c}>
+                <h3>{c}</h3>
+                {faq.filter(f => f.category === c).map(f => <details key={f.question}><summary>{f.question}</summary><p>{f.answer}</p></details>)}
+              </div>)
+            : FAQ.map(([q, r]) => <details key={q}><summary>{q}</summary><p>{r}</p></details>)}
         </section>}
         {on("/aide") && <section className="acc-ink"><h2>Nous contacter</h2>
           <div className="acc-classes"><a href="tel:+2250574420986"><strong>Téléphone</strong><span>+225 05 74 42 09 86</span></a>

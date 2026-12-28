@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/legal/aide.html",
+      "destination": "/aide",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

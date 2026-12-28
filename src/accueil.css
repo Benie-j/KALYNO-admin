@@ -171,3 +171,4 @@ html{scroll-behavior:smooth}
 /* Icône de l'application à côté du nom */
 .acc .acc-logo{display:inline-flex;align-items:center;gap:8px}
 .acc .acc-logo::before{content:"";flex:none;width:32px;height:32px;background:url(/icone.svg) center/contain no-repeat}
+.acc-faq h3{max-width:760px;margin:24px auto 12px}
