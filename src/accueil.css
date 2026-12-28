@@ -167,3 +167,7 @@ html{scroll-behavior:smooth}
 @keyframes menu{from{opacity:0;translate:0 -8px}}
 .acc-classes span{overflow-wrap:anywhere}
 .acc-classes a{min-width:0}
+
+/* Icône de l'application à côté du nom */
+.acc .acc-logo{display:inline-flex;align-items:center;gap:8px}
+.acc .acc-logo::before{content:"";flex:none;width:32px;height:32px;background:url(/icone.svg) center/contain no-repeat}
