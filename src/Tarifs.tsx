@@ -26,20 +26,25 @@ export default function Tarifs({ href }: { href?: string }) {
     ["Demandes à l'IA (30 jours)", p => p.text_ai_per_month.toLocaleString("fr-FR")],
     ["Séance vocale", p => p.price_fcfa ? "Incluse dans le crédit IA" : "Non incluse"],
   ];
+  const [code, setCode] = useState("concours_access");
+  const sel = plans.find(p => p.code === code)!;
+  const short = (p: Plan) => p.name.replace("KALYNO ", "");
+  const col = (p: Plan) => (p.code === code ? "on" : "");
   return (
     <>
-      <div className="acc-grid">{plans.map(p => <article key={p.code}>
-        <h3>{p.name}</h3>
-        <p className="price">{fcfa(p.price_fcfa)}</p>
-        <p>{p.price_fcfa ? `pour ${p.duration_days} jours` : "pour commencer"}</p>
-        <ul>{rows.slice(1).map(([label, value]) => <li key={label}>{label} : {value(p)}</li>)}</ul>
-        {!p.available ? <span className="acc-soon">Bientôt disponible</span>
-          : href && <a className="acc-btn" href={href}>{p.price_fcfa ? "Choisir" : "Commencer"}</a>}
-      </article>)}</div>
-      <div className="acc-table"><table>
-        <thead><tr><th scope="col">Comparer</th>{plans.map(p => <th scope="col" key={p.code}>{p.name.replace("KALYNO ", "")}</th>)}</tr></thead>
-        <tbody>{rows.map(([label, value]) => <tr key={label}><th scope="row">{label}</th>{plans.map(p => <td key={p.code}>{value(p)}</td>)}</tr>)}</tbody>
-      </table></div>
+      <div className="cmp">
+        <div className="cmp-row">{plans.map(p => <button key={p.code} type="button" className={col(p)} aria-pressed={p.code === code} onClick={() => setCode(p.code)}>
+          <span>{short(p)}</span><strong>{fcfa(p.price_fcfa)}</strong><small>{p.price_fcfa ? `${p.duration_days} jours` : "Gratuit"}</small>
+        </button>)}</div>
+        {rows.slice(1).map(([label, value]) => <div key={label}>
+          <h3>{label}</h3>
+          <div className="cmp-row">{plans.map(p => <p key={p.code} className={col(p)}>{value(p)}</p>)}</div>
+        </div>)}
+        <div className="cmp-cta">
+          {!sel.available ? <span className="acc-soon">{short(sel)} : bientôt disponible</span>
+            : href && <a className="acc-btn" href={href}>{sel.price_fcfa ? `Choisir ${short(sel)}` : "Commencer gratuitement"}</a>}
+        </div>
+      </div>
       <p className="acc-sub">Paiement par Mobile Money depuis votre espace élève.</p>
     </>
   );
