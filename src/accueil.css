@@ -96,11 +96,7 @@ html{scroll-behavior:smooth}
 .acc .acc-btn:active{transform:scale(.96)}
 @keyframes monte{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference){
-  .acc-hero>*{animation:monte .7s ease-out both}
-  .acc-hero>*+*{animation-delay:.2s}
   .acc details[open] p{animation:monte .3s ease-out}
-  @supports (animation-timeline:view()){
-    .acc main section:not(.acc-hero)>*{animation:monte linear both;animation-timeline:view();animation-range:entry 0% entry 60%}
-  }
 }
+@view-transition{navigation:auto}
 @media(prefers-reduced-motion:reduce){.acc .cmp *,.acc .acc-btn{transition:none}}

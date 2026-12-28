@@ -20,6 +20,7 @@ export default function Espace() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [creating, setCreating] = useState(() => location.pathname.startsWith("/inscription"));
+  const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [recovery, setRecovery] = useState(false);
@@ -105,7 +106,8 @@ export default function Espace() {
       <p>{creating ? "Créez votre compte élève." : "Connectez-vous avec le même compte que dans l'application."}</p>
       <form onSubmit={submit}>
         <label>E-mail<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-        <label>Mot de passe<input type="password" required minLength={8} autoComplete={creating ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} /></label>
+        <label>Mot de passe<input type={visible ? "text" : "password"} required minLength={8} autoComplete={creating ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} /></label>
+        <label className="esp-voir"><input type="checkbox" checked={visible} onChange={e => setVisible(e.target.checked)} />Afficher le mot de passe</label>
         <button disabled={busy}>{creating ? "Créer mon compte" : "Me connecter"}</button>
       </form>
       <button className="esp-alt" onClick={google}><G />Continuer avec Google</button>

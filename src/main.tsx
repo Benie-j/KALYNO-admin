@@ -7,6 +7,7 @@ import OAuthConsent from "./OAuthConsent";
 import PdfViewerPage from "./PdfViewerPage";
 import "./styles.css";
 import { applySeo } from "./seo";
+import { animer } from "./anim";
 
 const isOAuthConsent =
   window.location.pathname.replace(/\/+$/, "") === "/oauth/consent";
@@ -21,6 +22,7 @@ const isEspace = ["/espace", "/connexion", "/inscription"].includes(window.locat
 const isAdmin = window.location.pathname.replace(/\/+$/, "") === "/admin";
 
 applySeo();
+if (!isAdmin && !isPdfViewer) animer();
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

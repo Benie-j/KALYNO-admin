@@ -76,3 +76,16 @@
 .account button{background:var(--ink);border:0;border-radius:10px;color:#fff;padding:12px 20px}
 .esp-help{display:flex;gap:20px;justify-content:center;margin-top:32px}
 .esp-help a{text-decoration:underline}
+
+/* Connexion et inscription */
+.acc.esp-auth{display:flex;flex-direction:column;justify-content:center;min-height:100vh}
+.esp-auth>.acc-logo{align-self:center;margin:0}
+.esp-auth>h1,.esp-auth>p{text-align:center}
+.esp-auth form{background:#fff;border:1px solid #e3e8ef;border-radius:20px;padding:20px;box-shadow:0 16px 40px #14213d14}
+.esp .esp-voir{display:flex;align-items:center;gap:8px;font-weight:400}
+.esp .esp-voir input{width:18px;height:18px;accent-color:var(--ink)}
+.esp-auth .esp-link{align-self:center}
+
+/* Tableau de bord : retour au toucher */
+.esp button,.offer,.chips span{transition:transform .2s,box-shadow .2s,background .2s}
+.esp button:active,.offer:active,.chips label:active span{transform:scale(.96)}
