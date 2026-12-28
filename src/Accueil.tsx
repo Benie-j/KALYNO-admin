@@ -23,7 +23,6 @@ export default function Accueil() {
   const [connected, setConnected] = useState(false);
   const [answer, setAnswer] = useState<number | null>(null);
   useEffect(() => {
-    document.title = "KALYNO : révise et réussis tes examens";
     supabase.auth.getSession().then(({ data }) => setConnected(Boolean(data.session)));
     supabase.from("billing_plans").select("code,name,price_fcfa,duration_days,generations_per_month,text_ai_per_month,voice_sessions_per_month")
       .eq("is_active", true).order("price_fcfa").then(({ data }) => setPlans(data ?? []));
@@ -84,7 +83,7 @@ export default function Accueil() {
       <footer>
         <strong>KALYNO</strong>
         <a href="/legal/aide.html">Aide</a><a href="/legal/conditions.html">Conditions</a>
-        <a href="/legal/confidentialite.html">Confidentialité</a><a href="/legal/suppression-compte.html">Supprimer mon compte</a>
+        <a href="/legal/confidentialite.html">Confidentialité</a><a href="/legal/confidentialite.html#cookies">Cookies</a><a href="/legal/suppression-compte.html">Supprimer mon compte</a>
         <span>© {new Date().getFullYear()} KALYNO</span>
       </footer>
     </div>

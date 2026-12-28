@@ -6,6 +6,7 @@ import Accueil from "./Accueil";
 import OAuthConsent from "./OAuthConsent";
 import PdfViewerPage from "./PdfViewerPage";
 import "./styles.css";
+import { applySeo } from "./seo";
 
 const isOAuthConsent =
   window.location.pathname.replace(/\/+$/, "") === "/oauth/consent";
@@ -18,6 +19,8 @@ const isEspace = ["/espace", "/connexion", "/inscription"].includes(window.locat
 
 // L'administration vit sur /admin ; toute autre adresse affiche l'accueil.
 const isAdmin = window.location.pathname.replace(/\/+$/, "") === "/admin";
+
+applySeo();
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

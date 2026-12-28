@@ -1,0 +1,40 @@
+// Référencement : titre, description et indexation selon l'adresse.
+const BASE = "https://www.kalyno.site";
+
+const PAGES: Record<string, [string, string]> = {
+  "/": ["KALYNO : révise le BEPC et le BAC en Côte d'Ivoire", "Cours, exercices et répétition espacée pour les élèves de 3e et de Terminale en Côte d'Ivoire."],
+  "/fonctionnalites": ["Fonctionnalités : cours, exercices et Dojo | KALYNO", "Leçons pas à pas, exercices, répétition espacée et suivi de ta préparation à l'examen."],
+  "/tarifs": ["Tarifs et formules | KALYNO", "Découvre les formules KALYNO pour préparer le BEPC et le BAC."],
+  "/aide": ["Aide et questions fréquentes | KALYNO", "Compte, abonnement, paiement : les réponses aux questions sur KALYNO."],
+};
+
+function tag(selector: string, create: () => HTMLElement) {
+  return document.head.querySelector<HTMLElement>(selector) ?? document.head.appendChild(create());
+}
+
+function meta(attr: "name" | "property", key: string, content: string) {
+  tag(`meta[${attr}="${key}"]`, () => {
+    const m = document.createElement("meta");
+    m.setAttribute(attr, key);
+    return m;
+  }).setAttribute("content", content);
+}
+
+export function applySeo() {
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  const page = PAGES[path];
+  meta("name", "robots", page ? "index,follow" : "noindex,nofollow");
+  if (!page) return;
+  const [title, description] = page;
+  const url = BASE + path;
+  document.title = title;
+  meta("name", "description", description);
+  meta("property", "og:title", title);
+  meta("property", "og:description", description);
+  meta("property", "og:url", url);
+  tag('link[rel="canonical"]', () => {
+    const l = document.createElement("link");
+    l.rel = "canonical";
+    return l;
+  }).setAttribute("href", url);
+}
