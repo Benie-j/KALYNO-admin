@@ -3,7 +3,6 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import "./accueil.css";
 import "./espace.css";
-import Tarifs from "./Tarifs";
 import Abonnement from "./Abonnement";
 
 const G = () => (
@@ -119,24 +118,25 @@ export default function Espace() {
   );
 
   return (
-    <main className="acc esp">
-      <a className="acc-logo" href="/">KALYNO</a>
-      <h1>{nickname ? `Bonjour ${nickname}` : "Mon espace"}</h1>
-      <p>{session.user.email}</p>
-      {message && <p role="alert">{message}</p>}
-      <>
-        <Abonnement userId={userId!} />
-        <div className="esp-stats">
-          <section><strong>{streak ?? 0}</strong>jour(s) de série</section>
-        </div>
-        {nickname !== null && <form onSubmit={saveNickname}>
-          <label>Mon pseudo<input required maxLength={30} value={nickname} onChange={e => setNickname(e.target.value)} /></label>
-          <button>Enregistrer</button>
-        </form>}
-        <h2>Formules</h2>
-        <Tarifs />
-      </>
-      <button className="esp-link" onClick={() => supabase.auth.signOut({ scope: "local" })}>Me déconnecter</button>
-    </main>
+    <div className="acc esp-app">
+      <div className="esp-bar">
+        <a className="acc-logo" href="/">KALYNO</a>
+        <button className="esp-link" onClick={() => supabase.auth.signOut({ scope: "local" })}>Me déconnecter</button>
+      </div>
+      <main className="esp-main">
+        <h1>{nickname ? `Bonjour ${nickname}` : "Mon espace"}</h1>
+        {message && <p className="esp-note" role="alert">{message}</p>}
+        <Abonnement userId={userId!} streak={streak} />
+        <section className="account">
+          <h3>Mon compte</h3>
+          <p>{session.user.email}</p>
+          {nickname !== null && <form onSubmit={saveNickname}>
+            <label>Mon pseudo<input required maxLength={30} value={nickname} onChange={e => setNickname(e.target.value)} /></label>
+            <button>Enregistrer</button>
+          </form>}
+        </section>
+        <p className="esp-help"><a href="/legal/aide.html">Centre d'aide</a> <a href="/legal/conditions.html">Conditions</a> <a href="/legal/confidentialite.html">Confidentialité</a></p>
+      </main>
+    </div>
   );
 }
