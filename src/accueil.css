@@ -101,8 +101,8 @@ html{scroll-behavior:smooth}
 @view-transition{navigation:auto}
 @media(prefers-reduced-motion:reduce){.acc .cmp *,.acc .acc-btn{transition:none}}
 
-.acc .acc-nb{color:var(--ink);margin:-16px 0 24px}
-.acc-nb strong{font-size:1.8rem;margin-right:4px}
+.acc .acc-hero .acc-nb{display:inline-flex;align-items:baseline;gap:8px;margin:20px 0 0;padding:8px 18px;border-radius:99px;background:#fff;color:#14213D;font-weight:500}
+.acc-nb strong{font-size:1.5rem}
 /* Liens */
 .acc nav a{padding:8px 14px;border-radius:99px;transition:background .2s}
 .acc nav a:hover,.acc nav a[aria-current]{background:#e8ebf3;color:var(--ink);text-decoration:none}

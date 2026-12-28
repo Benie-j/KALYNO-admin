@@ -13,8 +13,8 @@ async function charger(uid: string): Promise<Data> {
     compter("student_lesson_progress").eq("is_completed", true),
     compter("exercise_attempts"),
     compter("student_card_progress"),
-    compter("student_card_progress").lte("due_date", new Date().toISOString()),
-    supabase.from("student_dojo_attempts").select("attempted_at,is_success,lesson_title,subject_name").eq("user_id", uid).gte("attempted_at", depuis).order("attempted_at", { ascending: false }).limit(1000),
+    compter("student_card_progress").lte("due_date", Date.now()),
+    supabase.from("student_dojo_attempts").select("attempted_at,is_success,lesson_title,subject_name").eq("user_id", uid).gte("attempted_at", debut.getTime()).order("attempted_at", { ascending: false }).limit(1000),
     supabase.from("exercise_attempts").select("created_at").eq("user_id", uid).gte("created_at", depuis).order("created_at", { ascending: false }).limit(1000),
     supabase.from("lesson_session_progress").select("completed_at").eq("user_id", uid).gte("completed_at", depuis).order("completed_at", { ascending: false }).limit(1000),
     supabase.from("psy_attempts").select("test_title,correct_count,total_count,finished_at").eq("user_id", uid).order("finished_at", { ascending: false }).limit(3),
@@ -30,7 +30,7 @@ async function charger(uid: string): Promise<Data> {
   const recents = [
     ...d.slice(0, 5).map(x => ({ titre: x.lesson_title || "Révision au Dojo", detail: `Dojo · ${x.is_success ? "réussi" : "à revoir"}`, date: x.attempted_at })),
     ...psy.data!.map(x => ({ titre: x.test_title, detail: `Test · ${x.correct_count}/${x.total_count}`, date: x.finished_at })),
-  ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 5);
+  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 5);
   return { seances: se.count ?? 0, lecons: le.count ?? 0, exercices: ex.count ?? 0, cartes: ca.count ?? 0, aRevoir: rv.count ?? 0, jours, recents,
     reussite: d.length ? Math.round(100 * d.filter(x => x.is_success).length / d.length) : null };
 }

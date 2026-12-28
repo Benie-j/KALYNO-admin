@@ -50,11 +50,11 @@ export default function Accueil() {
           <div>
             <h1>Prépare ton BEPC et ton BAC <em>sans rien oublier.</em></h1>
             <p className="lead">Cours, exercices et révisions au même endroit, pour les élèves de Côte d'Ivoire.</p>
-            {learners > 0 && <p className="acc-nb"><strong>+{learners.toLocaleString("fr-FR")}</strong> apprenants</p>}
             <div className="acc-actions">
               <a className="acc-btn" href={connected ? "/espace" : "/inscription"}>{cta}</a>
               <a className="acc-btn line" href="/fonctionnalites">Voir comment ça marche</a>
             </div>
+            {learners > 0 && <p className="acc-nb"><strong>+{learners.toLocaleString("fr-FR")}</strong> apprenants</p>}
           </div>
           <Shot n="dojo" alt="Le Dojo de KALYNO" />
         </section>}
