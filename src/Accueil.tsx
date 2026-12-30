@@ -8,13 +8,16 @@ const SCREENS = [
   { n: "exercices", t: "Exercices", d: "Entraîne-toi sur ce que tu viens d'apprendre.", p: ["Demande de nouveaux exercices", "Classés matière par matière", "Suis ceux qu'il te reste à relever"] },
   { n: "dojo", t: "Dojo", d: "Revois chaque notion avant de l'oublier.", p: ["Répétition espacée", "Une série à garder", "Des ceintures à gagner"] },
 ];
-const CLASSES = [["3e", "BEPC"], ["Tle A1", "BAC"], ["Tle A2", "BAC"], ["Tle C", "BAC"], ["Tle D", "BAC"], ["CAFOP", "Concours"], ["Classe Privée", "Sur mesure"]];
+const PREPARATIONS = [
+  { titre: "Examens scolaires", choix: [["3e", "BEPC"], ["Tle A1", "BAC"], ["Tle A2", "BAC"], ["Tle C", "BAC"], ["Tle D", "BAC"], ["Classe Privée", "Sur mesure"]] },
+  { titre: "Concours", choix: [["CAFOP", "Concours"], ["Autres concours", "À choisir dans l'application"]] },
+];
 const HEADS: Record<string, [string, string]> = {
   "/fonctionnalites": ["Fonctionnalités", "Cours, exercices, Dojo et suivi : ce que KALYNO fait pour toi."],
   "/tarifs": ["Tarifs", "Commence gratuitement, puis choisis la formule qui te convient."],
   "/aide": ["Aide", "Les réponses à tes questions, et comment nous joindre."],
 };
-const STEPS = [["Crée ton compte", "Le même sur le site et dans l'application."], ["Choisis ta classe", "Tu retrouves les matières de ton niveau."], ["Apprends puis entraîne-toi", "Une leçon, puis des exercices."], ["Reviens au Dojo", "Les notions reviennent au bon moment."]];
+const STEPS = [["Crée ton compte", "Le même sur le site et dans l'application."], ["Choisis ta préparation", "Examen scolaire ou concours : tu retrouves tes matières."], ["Apprends puis entraîne-toi", "Une leçon, puis des exercices."], ["Reviens au Dojo", "Les notions reviennent au bon moment."]];
 const Shot = ({ n, alt, tete }: { n: string; alt: string; tete?: boolean }) => <img className="acc-phone" src={`/captures/${n}.webp`} alt={alt} width={480} height={967} loading={tete ? "eager" : "lazy"} fetchPriority={tete ? "high" : "auto"} decoding="async" />;
 const FAQ = [
   ["Faut-il un autre compte que celui de l'application ?", "Non, c'est le même compte."],
@@ -55,8 +58,8 @@ export default function Accueil() {
         {HEADS[page] && <div className="acc-head"><h1>{HEADS[page][0]}</h1><p>{HEADS[page][1]}</p></div>}
         {on("/") && <section className="acc-hero">
           <div>
-            <h1>Prépare ton BEPC et ton BAC <em>sans rien oublier.</em></h1>
-            <p className="lead">Cours, exercices et révisions au même endroit, pour les élèves de Côte d'Ivoire.</p>
+            <h1>Prépare ton BEPC, ton BAC ou ton concours <em>sans rien oublier.</em></h1>
+            <p className="lead">Cours, exercices et révisions au même endroit, pour les élèves et les candidats aux concours en Côte d'Ivoire.</p>
             <div className="acc-actions">
               <a className="acc-btn" href={connected ? "/espace" : "/inscription"}>{cta}</a>
               <a className="acc-btn line" href="/fonctionnalites">Voir comment ça marche</a>
@@ -66,7 +69,7 @@ export default function Accueil() {
           <Shot n="dojo" alt="Le Dojo de KALYNO" tete />
         </section>}
         {on("/", "/fonctionnalites") && <section>
-          <h2>Trois outils pour réussir ton année</h2>
+          <h2>Trois outils pour réussir ton examen ou ton concours</h2>
           <p className="acc-sub">Tout ce qu'il faut pour apprendre, t'entraîner et retenir.</p>
           <div className="acc-tools">{SCREENS.map(x => <article key={x.n}>
             <div className="acc-crop"><Shot n={x.n} alt={`${x.t} dans KALYNO`} /></div>
@@ -80,12 +83,15 @@ export default function Accueil() {
           <Shot n="expliquer" alt="Écran Explique à KALYNO dans l'application" />
         </section>}
         {on("/fonctionnalites") && <section className="acc-split">
-          <div><h2>Sache si tu es prêt</h2><p>Préparation à l'examen, historique de tes réponses et cartes maîtrisées.</p></div>
+          <div><h2>Sache si tu es prêt</h2><p>Préparation à l'examen ou au concours, historique de tes réponses et cartes maîtrisées.</p></div>
           <Shot n="progression" alt="Suivi de progression dans KALYNO" />
         </section>}
         {on("/") && <section className="acc-ink">
-          <h2>Quelle est ta classe ?</h2>
-          <div className="acc-classes">{CLASSES.map(([c, e]) => <a key={c} href={connected ? "/espace" : "/inscription"}><strong>{c}</strong><span>{e}</span></a>)}</div>
+          <h2>Que prépares-tu ?</h2>
+          {PREPARATIONS.map(g => <div key={g.titre}>
+            <h3>{g.titre}</h3>
+            <div className="acc-classes">{g.choix.map(([c, e]) => <a key={c} href={connected ? "/espace" : "/inscription"}><strong>{c}</strong><span>{e}</span></a>)}</div>
+          </div>)}
         </section>}
         {on("/", "/fonctionnalites") && <section>
           <h2>Comment ça marche</h2>

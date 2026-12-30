@@ -82,7 +82,7 @@ export default function Activite({ userId }: { userId: string }) {
   if (echec) return <p className="esp-note">Ton activité n'a pas pu être chargée. Actualise la page.</p>;
   if (!data) return <p>Chargement de ton activité…</p>;
 
-  if (!data.maClasse) return <p className="esp-note">Choisis ta classe dans l'application pour voir ton activité.</p>;
+  if (!data.maClasse) return <p className="esp-note">Choisis ta classe ou ton concours dans l'application pour voir ton activité.</p>;
   const r = calculer(data.tentatives, data.cartes, data.classes, data.maClasse, Date.now());
   const dates = r.siennes.map(t => new Date(Number(t.attempted_at)).toDateString());
   const jours = Array.from({ length: 7 }, (_, i) => {

@@ -115,7 +115,7 @@ export default function Espace() {
     <main className="acc esp esp-auth">
       <a className="acc-logo" href="/">KALYNO</a>
       <h1>{creating ? "Inscription" : "Connexion"}</h1>
-      <p>{creating ? "Créez votre compte élève." : "Connectez-vous avec le même compte que dans l'application."}</p>
+      <p>{creating ? "Créez votre compte." : "Connectez-vous avec le même compte que dans l'application."}</p>
       <form onSubmit={submit}>
         <label>E-mail<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label>Mot de passe<input type={visible ? "text" : "password"} required minLength={8} autoComplete={creating ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} /></label>

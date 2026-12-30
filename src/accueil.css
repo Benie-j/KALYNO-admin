@@ -40,6 +40,7 @@ html{scroll-behavior:smooth}
 .acc-split h2{text-align:left}
 .acc .acc-ink{background:#f6f8fc}
 .acc-ink h2{margin-bottom:40px}
+.acc .acc-ink h3{text-align:center;margin:28px 0 14px}
 .acc-classes{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .acc .acc-classes a{display:flex;flex-direction:column;background:#fff;border:1px solid #e3e8ef;border-radius:10px;padding:22px;text-align:center}
 .acc .acc-classes a:hover{border-color:var(--sun)}

@@ -49,7 +49,7 @@ export default function Tarifs({ href }: { href?: string }) {
             : href && <a className="acc-btn" href={href}>{sel.price_fcfa ? `Choisir ${short(sel)}` : "Commencer gratuitement"}</a>}
         </div>
       </div>
-      <p className="acc-sub">Paiement par Mobile Money depuis votre espace élève.</p>
+      <p className="acc-sub">Paiement par Mobile Money depuis votre espace.</p>
     </>
   );
 }
