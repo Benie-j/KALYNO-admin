@@ -173,3 +173,30 @@ html{scroll-behavior:smooth}
 .acc .acc-logo{display:inline-flex;align-items:center;gap:8px}
 .acc .acc-logo::before{content:"";flex:none;width:32px;height:32px;background:url(/icone.svg) center/contain no-repeat}
 .acc-faq h3{max-width:760px;margin:24px auto 12px}
+
+/* Mouvement renforcé : transitions de page, profondeur au défilement, retours tactiles */
+.acc main{overflow-x:clip}
+@media(prefers-reduced-motion:no-preference){
+  ::view-transition-old(root){animation:sortie .25s ease-in both}
+  ::view-transition-new(root){animation:arrivee .45s .1s cubic-bezier(.2,.8,.2,1) both}
+  .acc-hero h1 em{display:inline-block;animation:rebond .8s .55s cubic-bezier(.2,.9,.25,1.4) backwards}
+  .acc .acc-demo button.ok{animation:rebond-ok .45s ease-out}
+  .acc .acc-demo button.ko{animation:secoue .4s ease-in-out}
+  .acc-end .acc-btn{animation:appel 2.4s ease-in-out infinite}
+}
+@supports (animation-timeline:scroll()){
+  @media(prefers-reduced-motion:no-preference){
+    /* Barre de lecture en haut de page */
+    .acc::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:#F77F00;transform-origin:left;z-index:50;animation:lecture linear both;animation-timeline:scroll()}
+    /* Les titres de section se dévoilent avec le doigt */
+    .acc main section:not(.acc-hero) h2{animation:devoile linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+  }
+}
+@keyframes sortie{to{opacity:0;translate:0 -16px}}
+@keyframes arrivee{from{opacity:0;translate:0 32px;scale:.98}}
+@keyframes rebond{from{opacity:0;scale:.6}}
+@keyframes rebond-ok{40%{scale:1.08}}
+@keyframes secoue{25%{translate:-8px 0}75%{translate:8px 0}}
+@keyframes appel{50%{scale:1.05}}
+@keyframes lecture{from{scale:0 1}to{scale:1 1}}
+@keyframes devoile{from{opacity:.2;letter-spacing:.04em}}
