@@ -7,7 +7,7 @@ import Tarifs from "./Tarifs";
 const SCREENS = [
   { n: "explorer", t: "Cours", d: "Reprends là où tu t'es arrêté.", p: ["Tes matières, leçon par leçon", "Ta progression dans chaque matière", "Un bouton pour continuer ta leçon"] },
   { n: "exercices", t: "Exercices", d: "Des défis corrigés par KALYNO.", p: ["Demande de nouveaux exercices", "Chaque réponse est analysée", "Une compétition chaque semaine"] },
-  { n: "dojo", t: "Dojo", d: "Revois chaque notion avant de l'oublier.", p: ["Répétition espacée", "Une mission du jour et une série à garder", "Des ceintures à gagner"] },
+  { n: "dojo", t: "Dojo", d: "Le Dojo t'interroge sur tes leçons. Les Exercices, eux, te font appliquer.", p: ["Des questions de cours sur chaque leçon", "Des QCM, puis des réponses courtes à écrire quand tu progresses", "La répétition espacée repose chaque question avant que tu l'oublies", "Une série à garder et des ceintures à gagner"] },
 ];
 const PREPARATIONS = [
   { titre: "Examens scolaires", choix: [["3e", "BEPC"], ["Tle A1", "BAC"], ["Tle A2", "BAC"], ["Tle C", "BAC"], ["Tle D", "BAC"], ["Classe Privée", "Sur mesure"]] },
@@ -18,7 +18,7 @@ const HEADS: Record<string, [string, string]> = {
   "/tarifs": ["Tarifs", "Commence gratuitement, puis choisis la formule qui te convient."],
   "/aide": ["Aide", "Les réponses à tes questions, et comment nous joindre."],
 };
-const STEPS = [["Crée ton compte", "Le même sur le site et dans l'application."], ["Choisis ta préparation", "Examen scolaire ou concours : tu retrouves tes matières."], ["Apprends puis entraîne-toi", "Une leçon, puis des exercices."], ["Reviens au Dojo", "Les notions reviennent au bon moment."]];
+const STEPS = [["Crée ton compte", "Le même sur le site et dans l'application."], ["Choisis ta préparation", "Examen scolaire ou concours : tu retrouves tes matières."], ["Apprends puis entraîne-toi", "Une leçon, puis des exercices."], ["Reviens au Dojo", "Les questions de cours reviennent au bon moment."]];
 const Shot = ({ n, alt, tete }: { n: string; alt: string; tete?: boolean }) => <img className="acc-phone" src={`/captures/${n}.webp`} alt={alt} width={480} height={967} loading={tete ? "eager" : "lazy"} fetchPriority={tete ? "high" : "auto"} decoding="async" />;
 const FAQ = [
   ["Faut-il un autre compte que celui de l'application ?", "Non, c'est le même compte."],
