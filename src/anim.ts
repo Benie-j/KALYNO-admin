@@ -2,7 +2,9 @@
 // Seuls les éléments encore sous l'écran sont masqués : rien de visible ne disparaît.
 // Sans JavaScript ou avec « réduire les animations », tout reste affiché.
 const CIBLES = [
-  ".acc section:not(.acc-hero)>:not(.acc-tools,.acc-grid,.acc-classes,.acc-steps)",
+  ".acc section:not(.acc-hero)>:not(.acc-tools,.acc-grid,.acc-classes,.acc-steps,.acc-split>div,div:has(>.acc-classes))",
+  // Titre et texte séparés : ils arrivent l'un après l'autre
+  ".acc-split>div:not(.acc-phone)>*", "div:has(>.acc-classes)>h3",
   ".acc-tools>*", ".acc-grid>*", ".acc-classes>*", ".acc-steps>*",
   ".esp-main>*", ".offer",
 ].join(",");
@@ -17,19 +19,21 @@ export function animer() {
       const el = e.target as HTMLElement;
       io.unobserve(el);
       el.removeAttribute("data-rv");
-      // Chaque famille d'éléments a son entrée. « translate », « scale » et « rotate » (et non
-      // « transform ») pour ne pas gêner les effets de survol.
+      // Entrées : les titres grossissent, les cartes pivotent en 3D, la FAQ arrive en alternant
+      // de gauche et de droite, le reste monte en fondu.
       const rang = Array.from(el.parentElement!.children).indexOf(el);
       const cote = rang % 2 ? 1 : -1;
-      let depart: Keyframe = { opacity: 0, translate: "0 48px", scale: "0.96" };
-      if (el.matches(".acc-faq details, .acc-steps>*")) depart = { opacity: 0, translate: `${cote * 48}px 0` };
-      else if (el.matches(".acc-classes>*")) depart = { opacity: 0, translate: "0 24px", scale: "0.6" };
-      else if (el.matches(".acc-tools>*, .offer")) depart = { opacity: 0, translate: "0 70px", rotate: `${cote * 4}deg` };
-      else if (el.matches(".acc-split>.acc-phone")) depart = { opacity: 0, translate: "80px 0", rotate: "8deg" };
-      else if (el.matches(".acc-split>*")) depart = { opacity: 0, translate: "-56px 0" };
+      let depart: Keyframe = { opacity: 0, transform: "translateY(60px)" };
+      let arrivee: Keyframe = { opacity: 1, transform: "none" };
+      if (el.matches("h2")) depart = { opacity: 0, transform: "scale(.7)" };
+      else if (el.matches(".acc-tools>*, .acc-steps>*, .offer, .acc-phone")) {
+        depart = { opacity: 0, transform: "perspective(900px) rotateY(-90deg)" };
+        arrivee = { opacity: 1, transform: "perspective(900px) rotateY(0deg)" };
+      } else if (el.matches(".acc-faq details")) depart = { opacity: 0, transform: `translateX(${cote * 80}px)` };
+      else if (el.matches(".acc-classes>*")) depart = { opacity: 0, transform: "scale(.6)" };
       el.animate(
-        [depart, { opacity: 1, translate: "0 0", scale: "1", rotate: "0deg" }],
-        { duration: 750, delay: Math.min(i, 6) * 110, easing: "cubic-bezier(.2,.9,.25,1.15)", fill: "backwards" },
+        [depart, arrivee],
+        { duration: 1000, delay: Math.min(i, 6) * 180, easing: "cubic-bezier(.25,.8,.25,1)", fill: "backwards" },
       );
     });
   }, { rootMargin: "0px 0px -8% 0px" });
