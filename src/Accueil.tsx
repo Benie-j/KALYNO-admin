@@ -72,7 +72,10 @@ export default function Accueil() {
         </section>}
         {on("/") && <section className="acc-split">
           <div><h2>Pour ton examen ou ton concours</h2><p>Que tu sois en 3e, en Terminale ou candidat à un concours, révise à ton rythme depuis ton téléphone.</p></div>
-          <img className="acc-illu" src="/illustrations/apprenants.svg" alt="Illustration de trois jeunes avec un livre et un téléphone" width={480} height={360} loading="lazy" />
+          <figure className="acc-photo">
+            <img src="/illustrations/apprenants.webp" alt="Trois jeunes révisent ensemble avec un téléphone et des cahiers" width={960} height={720} loading="lazy" decoding="async" />
+            <figcaption>Image d'illustration</figcaption>
+          </figure>
         </section>}
         {on("/", "/fonctionnalites") && <section>
           <h2>Trois outils pour réussir ton examen ou ton concours</h2>
