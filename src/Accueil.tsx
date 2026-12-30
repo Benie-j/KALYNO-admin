@@ -66,7 +66,7 @@ export default function Accueil() {
             </div>
             {learners > 0 && <p className="acc-nb"><strong>+{learners.toLocaleString("fr-FR")}</strong> apprenants</p>}
           </div>
-          <Shot n="accueil" alt="Écran d'accueil de KALYNO" tete />
+          <Shot n="progression" alt="Ma progression dans KALYNO : taux de rétention et préparation à l'examen" tete />
         </section>}
         {on("/", "/fonctionnalites") && <section>
           <h2>Trois outils pour réussir ton examen ou ton concours</h2>
