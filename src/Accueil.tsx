@@ -4,9 +4,9 @@ import "./accueil.css";
 import Tarifs from "./Tarifs";
 
 const SCREENS = [
-  { n: "explorer", t: "Cours", d: "Des leçons qui se suivent pas à pas.", p: ["Matières, thèmes, leçons et séances", "Tu vois où tu en es", "Tu sais ce qui vient ensuite"] },
-  { n: "exercices", t: "Exercices", d: "Entraîne-toi sur ce que tu viens d'apprendre.", p: ["Demande de nouveaux exercices", "Classés matière par matière", "Suis ceux qu'il te reste à relever"] },
-  { n: "dojo", t: "Dojo", d: "Revois chaque notion avant de l'oublier.", p: ["Répétition espacée", "Une série à garder", "Des ceintures à gagner"] },
+  { n: "explorer", t: "Cours", d: "Reprends là où tu t'es arrêté.", p: ["Tes matières, leçon par leçon", "Ta progression dans chaque matière", "Un bouton pour continuer ta leçon"] },
+  { n: "exercices", t: "Exercices", d: "Des défis corrigés par KALYNO.", p: ["Demande de nouveaux exercices", "Chaque réponse est analysée", "Une compétition chaque semaine"] },
+  { n: "dojo", t: "Dojo", d: "Revois chaque notion avant de l'oublier.", p: ["Répétition espacée", "Une mission du jour et une série à garder", "Des ceintures à gagner"] },
 ];
 const PREPARATIONS = [
   { titre: "Examens scolaires", choix: [["3e", "BEPC"], ["Tle A1", "BAC"], ["Tle A2", "BAC"], ["Tle C", "BAC"], ["Tle D", "BAC"], ["Classe Privée", "Sur mesure"]] },
@@ -66,7 +66,7 @@ export default function Accueil() {
             </div>
             {learners > 0 && <p className="acc-nb"><strong>+{learners.toLocaleString("fr-FR")}</strong> apprenants</p>}
           </div>
-          <Shot n="dojo" alt="Le Dojo de KALYNO" tete />
+          <Shot n="accueil" alt="Écran d'accueil de KALYNO" tete />
         </section>}
         {on("/", "/fonctionnalites") && <section>
           <h2>Trois outils pour réussir ton examen ou ton concours</h2>
@@ -77,6 +77,14 @@ export default function Accueil() {
             <ul>{x.p.map(v => <li key={v}>{v}</li>)}</ul>
             <a className="acc-btn" href={connected ? "/espace" : "/inscription"}>Commencer</a></div>
           </article>)}</div>
+        </section>}
+        {on("/", "/fonctionnalites") && <section className="acc-split">
+          <div><h2>Ton accueil te dit quoi faire</h2><p>Ta série de jours, ta session du jour, le compte à rebours avant la composition et ta progression, sur un seul écran.</p></div>
+          <Shot n="accueil" alt="Série, session du jour et compte à rebours dans KALYNO" />
+        </section>}
+        {on("/", "/fonctionnalites") && <section className="acc-split">
+          <div><h2>Des leçons faites pour être lues</h2><p>Titres clairs, propriétés et exemples bien séparés, formules mathématiques lisibles. Tu règles le texte à ton goût.</p></div>
+          <Shot n="lecon" alt="Leçon de mathématiques dans KALYNO" />
         </section>}
         {on("/", "/fonctionnalites") && <section className="acc-split">
           <div><h2>Explique à KALYNO</h2><p>Si tu sais l'expliquer, tu l'as compris. KALYNO joue un camarade qui n'a pas compris la leçon : tu lui réponds à voix haute, puis tu reçois un bilan de ce qui est clair et de ce qu'il faut relire.</p></div>
