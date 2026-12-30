@@ -1,3 +1,4 @@
+import ClicsApplication from "./ClicsApplication";
 import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -803,7 +804,7 @@ export default function App() {
         {notice && <div className={`notice ${notice.startsWith("Échec")||notice.includes("impossible")?"notice-error":""}`}><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fermer"><X size={15}/></button></div>}
 
         <div className="content-wrap">
-          {section === "overview" && <OverviewDashboard onNavigate={setSection} />}
+          {section === "overview" && <><ClicsApplication /><OverviewDashboard onNavigate={setSection} /></>}
 
           {section === "frenchstudio" && <FrenchConcoursStudio />}
           {section === "platformapi" && <PlatformApiManager />}

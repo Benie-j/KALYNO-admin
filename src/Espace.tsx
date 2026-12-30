@@ -75,7 +75,7 @@ export default function Espace() {
       ? await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: `${location.origin}/espace` } })
       : await supabase.auth.signInWithPassword(credentials);
     if (error) setMessage(creating ? `Inscription impossible : ${error.message}` : "E-mail ou mot de passe incorrect, ou compte non confirmé.");
-    else if (creating && !data.session) setMessage("Ouvrez le lien reçu par e-mail pour confirmer votre compte.");
+    else if (creating && !data.session) setMessage("Ouvre le lien reçu par e-mail pour confirmer ton compte.");
     setBusy(false);
   }
 
@@ -85,9 +85,9 @@ export default function Espace() {
   }
 
   async function forgot() {
-    if (!email.trim()) { setMessage("Saisissez d'abord votre e-mail, puis touchez « Mot de passe oublié »."); return; }
+    if (!email.trim()) { setMessage("Saisis d'abord ton e-mail, puis touche « Mot de passe oublié »."); return; }
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/espace` });
-    setMessage(error ? "Envoi impossible pour le moment. Réessayez plus tard." : "Si un compte existe, un lien vient d'être envoyé à cette adresse.");
+    setMessage(error ? "Envoi impossible pour le moment. Réessaie plus tard." : "Si un compte existe, un lien vient d'être envoyé à cette adresse.");
   }
 
   async function changePassword(e: FormEvent) {
@@ -115,7 +115,7 @@ export default function Espace() {
     <main className="acc esp esp-auth">
       <a className="acc-logo" href="/">KALYNO</a>
       <h1>{creating ? "Inscription" : "Connexion"}</h1>
-      <p>{creating ? "Créez votre compte." : "Connectez-vous avec le même compte que dans l'application."}</p>
+      <p>{creating ? "Crée ton compte." : "Connecte-toi avec le même compte que dans l'application."}</p>
       <form onSubmit={submit}>
         <label>E-mail<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label>Mot de passe<input type={visible ? "text" : "password"} required minLength={8} autoComplete={creating ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} /></label>

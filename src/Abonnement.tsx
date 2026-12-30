@@ -21,7 +21,7 @@ async function pay(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("kalyno-pay", { body });
   if (!error) return data;
   const detail = await error.context?.json?.().catch(() => null);
-  throw new Error(detail?.error?.message ?? "Paiement indisponible. Réessayez.");
+  throw new Error(detail?.error?.message ?? "Paiement indisponible. Réessaie.");
 }
 
 export type Etape = "" | "formule" | "duree" | "paiement";
@@ -43,7 +43,7 @@ export default function Abonnement({ userId, streak, etape }: { userId: string; 
       supabase.from("user_subscriptions").select("plan_code,starts_at,ends_at").eq("user_id", userId).order("ends_at", { ascending: false }),
       supabase.rpc("my_ai_status"),
     ]);
-    if (p.error || s.error || a.error) { setMessage("Chargement impossible. Vérifiez votre connexion puis actualisez la page."); return; }
+    if (p.error || s.error || a.error) { setMessage("Chargement impossible. Vérifie ta connexion puis actualise la page."); return; }
     setPlans(p.data); setSubs(s.data); setStatus(a.data);
     setCode(c => c || p.data[0]?.code || "");
   }

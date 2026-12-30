@@ -45,11 +45,11 @@ export default function Tarifs({ href }: { href?: string }) {
         {sel.price_fcfa ? <Durees prix={sel.price_fcfa} jours={sel.duration_days} />
           : <p>Découverte est gratuite. Touche Access ou Pro pour voir les réductions.</p>}
         <div className="cmp-cta">
-          {!sel.available ? <span className="acc-soon">{short(sel)} : bientôt disponible</span>
+          {sel.price_fcfa || !sel.available ? <span className="acc-soon">{short(sel)} : bientôt disponible</span>
             : href && <a className="acc-btn" href={href}>{sel.price_fcfa ? `Choisir ${short(sel)}` : "Commencer gratuitement"}</a>}
         </div>
       </div>
-      <p className="acc-sub">Paiement par Mobile Money depuis votre espace.</p>
+      <p className="acc-sub">Le paiement par Mobile Money n'est pas encore disponible.</p>
     </>
   );
 }

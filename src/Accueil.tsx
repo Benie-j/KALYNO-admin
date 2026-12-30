@@ -1,3 +1,4 @@
+import BoutonApp from "./BoutonApp";
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 import "./accueil.css";
@@ -64,9 +65,14 @@ export default function Accueil() {
               <a className="acc-btn" href={connected ? "/espace" : "/inscription"}>{cta}</a>
               <a className="acc-btn line" href="/fonctionnalites">Voir comment ça marche</a>
             </div>
+            <BoutonApp />
             {learners > 0 && <p className="acc-nb"><strong>+{learners.toLocaleString("fr-FR")}</strong> apprenants</p>}
           </div>
           <Shot n="progression" alt="Ma progression dans KALYNO : taux de rétention et préparation à l'examen" tete />
+        </section>}
+        {on("/") && <section className="acc-split">
+          <div><h2>Pour ton examen ou ton concours</h2><p>Que tu sois en 3e, en Terminale ou candidat à un concours, révise à ton rythme depuis ton téléphone.</p></div>
+          <img className="acc-illu" src="/illustrations/apprenants.svg" alt="Illustration de trois jeunes avec un livre et un téléphone" width={480} height={360} loading="lazy" />
         </section>}
         {on("/", "/fonctionnalites") && <section>
           <h2>Trois outils pour réussir ton examen ou ton concours</h2>
