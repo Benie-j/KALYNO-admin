@@ -74,7 +74,6 @@ export default function Accueil() {
           <div><h2>Pour ton examen ou ton concours</h2><p>Que tu sois en 3e, en Terminale ou candidat à un concours, révise à ton rythme depuis ton téléphone.</p></div>
           <figure className="acc-photo">
             <img src="/illustrations/apprenants.webp" alt="Trois jeunes révisent ensemble avec un téléphone et des cahiers" width={960} height={720} loading="lazy" decoding="async" />
-            <figcaption>Image d'illustration</figcaption>
           </figure>
         </section>}
         {on("/", "/fonctionnalites") && <section>
