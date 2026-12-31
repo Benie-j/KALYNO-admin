@@ -184,6 +184,25 @@ export default function CapsuleEditor({
   };
   useRetour(true, onCancel);
 
+  // Clavier ouvert : l'éditeur suit la partie réellement visible de l'écran.
+  const cadre = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const vue = window.visualViewport;
+    if (!vue) return;
+    const ajuster = () => {
+      const el = cadre.current;
+      if (!el || vue.scale > 1.01) return; // zoom au doigt : ne rien déplacer
+      el.style.top = `${vue.offsetTop}px`;
+      el.style.bottom = "auto";
+      el.style.height = `${vue.height}px`;
+      el.style.setProperty("--vvh", `${vue.height}px`);
+    };
+    ajuster();
+    vue.addEventListener("resize", ajuster);
+    vue.addEventListener("scroll", ajuster);
+    return () => { vue.removeEventListener("resize", ajuster); vue.removeEventListener("scroll", ajuster); };
+  }, []);
+
   useEffect(() => {
     if (editorRef.current) editorRef.current.innerHTML = initial.body;
   }, [initial.body]);
@@ -388,7 +407,7 @@ export default function CapsuleEditor({
   );
 
   return (
-    <div className="editor-overlay" role="presentation">
+    <div ref={cadre} className="editor-overlay" role="presentation">
       <form className="capsule-editor" onInput={() => { modifie.current = true; }} onSubmit={submit} onKeyDown={onFormKey} role="dialog"
         aria-modal="true" aria-labelledby="capsule-editor-title">
         <header className="editor-header">
