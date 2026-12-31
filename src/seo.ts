@@ -2,9 +2,9 @@
 const BASE = "https://www.kalyno.site";
 
 const PAGES: Record<string, [string, string]> = {
-  "/": ["KALYNO : révise le BEPC et le BAC en Côte d'Ivoire", "Cours, exercices et répétition espacée pour les élèves de 3e et de Terminale en Côte d'Ivoire."],
-  "/fonctionnalites": ["Fonctionnalités : cours, exercices et Dojo | KALYNO", "Leçons pas à pas, exercices, répétition espacée et suivi de ta préparation à l'examen."],
-  "/tarifs": ["Tarifs et formules | KALYNO", "Découvre les formules KALYNO pour préparer le BEPC et le BAC."],
+  "/": ["KALYNO : révise BEPC, BAC et concours en Côte d'Ivoire", "Cours, exercices et répétition espacée pour réviser le BEPC (3e), le BAC (A1, A2, C, D) et le concours CAFOP en Côte d'Ivoire."],
+  "/fonctionnalites": ["Cours en ligne, exercices corrigés et QCM | KALYNO", "Cours en ligne, exercices corrigés, QCM et répétition espacée pour préparer examens et concours en Côte d'Ivoire."],
+  "/tarifs": ["Tarifs et formules | KALYNO", "Découvre les formules KALYNO pour préparer le BEPC, le BAC et le concours CAFOP en Côte d'Ivoire."],
   "/aide": ["Aide et questions fréquentes | KALYNO", "Compte, abonnement, paiement : les réponses aux questions sur KALYNO."],
 };
 

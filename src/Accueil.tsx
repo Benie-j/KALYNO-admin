@@ -27,6 +27,14 @@ const FAQ = [
   ["Comment supprimer mon compte ?", "Utilise le lien « Supprimer mon compte » en bas de page."],
 ];
 
+// Contenu visible qui reprend les recherches des élèves et candidats.
+const REVISIONS = [
+  ["Comment réviser le BEPC en classe de 3e ?", "Suis tes cours de 3e leçon par leçon, fais des exercices corrigés, puis reviens au Dojo pour retenir avant l'examen du BEPC."],
+  ["Comment préparer le BAC en Terminale A1, A2, C ou D ?", "Choisis ta série pour retrouver tes matières, révise tes leçons de Terminale et entraîne-toi avec des exercices en ligne avant le BAC."],
+  ["Comment se préparer au concours CAFOP ?", "Choisis la préparation CAFOP, apprends avec les questions de cours et les QCM, et suis ta préparation au concours."],
+  ["Peut-on réviser sur son téléphone ?", "Oui. KALYNO propose des cours, des exercices et des révisions sur téléphone avec son application, et sur le site avec le même compte."],
+];
+
 export default function Accueil() {
   const [connected, setConnected] = useState(false);
   const [answer, setAnswer] = useState<number | null>(null);
@@ -120,6 +128,10 @@ export default function Accueil() {
             {["4/12", "7/8", "1/2"].map((c, i) => <button key={c} onClick={() => setAnswer(i)} className={answer === i ? (i === 1 ? "ok" : "ko") : ""}>{c}</button>)}
             <p role="status">{answer === null ? "Choisis une réponse." : answer === 1 ? "Bravo ! 3/4 = 6/8, puis 6/8 + 1/8 = 7/8." : "Pas encore. Mets d'abord les deux fractions sur 8."}</p>
           </div>
+        </section>}
+        {on("/") && <section className="acc-faq">
+          <h2>Réviser en Côte d'Ivoire avec KALYNO</h2>
+          {REVISIONS.map(([q, r]) => <details key={q}><summary>{q}</summary><p>{r}</p></details>)}
         </section>}
         {on("/", "/tarifs") && <section id="formules">
           <h2>Choisis ta formule</h2>
