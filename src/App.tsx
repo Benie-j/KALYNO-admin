@@ -1,4 +1,5 @@
 import ClicsApplication from "./ClicsApplication";
+import AdminNav from "./AdminNav";
 import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -781,19 +782,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand-lockup side-brand"><div className="brand-mark">K</div><div><strong>KALYNO</strong><span>ESPACE ADMIN</span></div></div>
-        <div className="side-label">ESPACE DE TRAVAIL</div>
-        <nav>{nav.map(item => {
-          const Icon = item.icon;
-          return <button key={item.id} className={`nav-item ${section===item.id?"active":""}`} onClick={()=>setSection(item.id)}><Icon size={18}/><span>{item.label}</span>{item.id==="reports"&&pendingReports>0&&<span className="nav-badge">{pendingReports}</span>}{section===item.id&&<span className="nav-active-dot"/>}</button>;
-        })}</nav>
-        <div className="sidebar-bottom">
-          <div className="connection-card"><span className="online-dot"/><div><strong>Supabase connecté</strong><small>Backend KALYNO</small></div></div>
-          <button className="nav-item logout" onClick={signOut}><LogOut size={18}/><span>Déconnexion</span></button>
-          <div className="sidebar-version">KALYNO ADMIN · 1.0.0</div>
-        </div>
-      </aside>
+      <AdminNav items={nav} section={section} onSelect={setSection} badge={pendingReports} onSignOut={signOut} />
       <main className="main-area">
         <header className="topbar">
           <div><div className="breadcrumb">KALYNO <span>/</span> {nav.find(x=>x.id===section)?.label}</div><h1>{nav.find(x=>x.id===section)?.label}</h1></div>
@@ -806,7 +795,7 @@ export default function App() {
         {notice && <div className={`notice ${notice.startsWith("Échec")||notice.includes("impossible")?"notice-error":""}`}><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fermer"><X size={15}/></button></div>}
 
         <div className="content-wrap">
-          {section === "overview" && <><ClicsApplication /><OverviewDashboard onNavigate={setSection} /></>}
+          {section === "overview" && <><OverviewDashboard onNavigate={setSection} /><ClicsApplication /></>}
 
           {section === "frenchstudio" && <FrenchConcoursStudio />}
           {section === "platformapi" && <PlatformApiManager />}

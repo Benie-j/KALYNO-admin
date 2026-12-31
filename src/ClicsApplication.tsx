@@ -15,12 +15,14 @@ export default function ClicsApplication() {
   };
   useEffect(() => { void charger(); }, []);
   return (
-    <div className="panel" style={{ padding: 18, marginBottom: 16 }}>
-      <strong>Clics sur « Google Play » (site)</strong>
+    <section className="page" style={{ paddingTop: 0 }}>
+      <div className="section-heading"><h3>Site · clics sur « Google Play »</h3><button type="button" onClick={() => void charger()}>Actualiser</button></div>
       {erreur ? <p>Chargement impossible : {erreur}</p> : !stats ? <p>Chargement…</p> : (
-        <p><b style={{ fontSize: 30 }}>{stats.total}</b> au total · {stats.today} aujourd’hui · {stats.last7} sur 7 jours</p>
+        <div className="stat-grid">
+          {([["Au total", stats.total], ["Aujourd’hui", stats.today], ["Sur 7 jours", stats.last7]] as const).map(([nom, n]) =>
+            <div key={nom} className="stat-card" style={{ minHeight: 0 }}><div className="stat-value">{n}</div><div className="stat-label">{nom}</div></div>)}
+        </div>
       )}
-      <button type="button" onClick={() => void charger()}>Actualiser</button>
-    </div>
+    </section>
   );
 }
