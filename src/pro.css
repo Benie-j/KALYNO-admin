@@ -72,3 +72,15 @@
   .app-shell .editor-toolbar>button:not(.color-swatch){width:36px;height:36px}
   .app-shell .editor-actions{position:sticky;bottom:0;background:#fff;padding:10px 0;z-index:5}
 }
+
+/* Barre d'outils de l'éditeur : repliée au départ, toujours visible */
+.app-shell .rich-editor-section{overflow:visible}
+.app-shell .editor-dock{position:sticky;top:0;z-index:6;background:#fff;border-bottom:1px solid #e7ebf3;border-radius:12px 12px 0 0}
+.app-shell .dock-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;padding:0 14px;border:0;background:none;color:#202b45;font-size:13px}
+.app-shell .dock-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+.app-shell .dock-body{max-height:45dvh;overflow-y:auto;border-top:1px solid #e7ebf3}
+/* Classes et séries sur téléphone */
+@media(max-width:760px){
+  .app-shell .level-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+  .app-shell .level-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin:0}
+}

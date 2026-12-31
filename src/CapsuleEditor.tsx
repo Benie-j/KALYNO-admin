@@ -177,6 +177,7 @@ export default function CapsuleEditor({
   const [formError, setFormError] = useState("");
   const [brokenList, setBrokenList] = useState<string[]>([]);
 
+  const [outils, setOutils] = useState(false);
   const modifie = useRef(false);
   const onCancel = () => {
     if (!modifie.current || window.confirm("Quitter sans enregistrer les modifications ?")) fermerSansDemander();
@@ -434,11 +435,12 @@ export default function CapsuleEditor({
         </div>
 
         <section className="rich-editor-section">
-          <div className="rich-editor-label">
-            <strong>Contenu de la leçon</strong>
-            <span>Formatage, LaTeX et couleurs</span>
-          </div>
-
+          <div className="editor-dock">
+          <button type="button" className="dock-toggle" aria-expanded={outils}
+            onMouseDown={e => e.preventDefault()} onClick={() => setOutils(o => !o)}>
+            <strong>Outils de rédaction</strong><ChevronDown size={18}/>
+          </button>
+          {outils && <div className="dock-body">
           <div className="editor-toolbar">
             {tool("Gras", <Bold size={17}/>, () => format("bold"))}
             {tool("Italique", <Italic size={17}/>, () => format("italic"))}
@@ -486,6 +488,9 @@ export default function CapsuleEditor({
           {tools.color && (
             <ColorPanel onText={c => paint("foreColor", c)} onBack={c => paint("hiliteColor", c)}/>
           )}
+
+          </div>}
+          </div>
 
           <div
             ref={editorRef}
