@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { LogOut, Menu, X, type LucideIcon } from "lucide-react";
 import "./pro.css";
+import BoutonInstaller from "./installer";
 import { useRetour } from "./retour";
 
 type Item = { id: string; label: string; icon: LucideIcon };
@@ -35,6 +36,7 @@ export default function AdminNav<T extends string>({ items, section, onSelect, b
         <h4>{titre}</h4>
         {ids.map((id) => { const it = items.find((x) => x.id === id); return it ? bouton(it) : null; })}
       </div>)}</nav>
+      <BoutonInstaller className="an-item" />
       <button type="button" className="an-item an-out" onClick={onSignOut}><LogOut size={19} /><span>Déconnexion</span></button>
     </aside>
     <div className="an-bar">

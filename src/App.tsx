@@ -1,4 +1,5 @@
 import ClicsApplication from "./ClicsApplication";
+import BoutonInstaller from "./installer";
 import { useRetour } from "./retour";
 import AdminNav from "./AdminNav";
 import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -757,6 +758,7 @@ export default function App() {
         <label>Mot de passe<input autoComplete="current-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Ton mot de passe"/></label>
         {authError && <div className="error-box"><AlertCircle size={17}/>{authError}</div>}
         <button className="primary wide" disabled={busy}>{busy ? "Connexion…" : "Se connecter"} <span>→</span></button>
+        <BoutonInstaller className="secondary wide" />
         <div className="login-foot"><ShieldCheck size={15}/> Authentification Supabase · rôle vérifié côté base</div>
       </form>
     </main>

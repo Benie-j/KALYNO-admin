@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import Accueil from "./Accueil";
 import "./styles.css";
 import { applySeo } from "./seo";
+import { preparerInstallation } from "./installer";
 import { animer } from "./anim";
 
 // Chargés à la demande : les visiteurs des pages publiques ne téléchargent pas ce code.
@@ -24,6 +25,8 @@ const isEspace = ["/espace", "/connexion", "/inscription"].includes(window.locat
 const isAdmin = window.location.pathname.replace(/\/+$/, "") === "/admin";
 
 applySeo();
+if (isAdmin) preparerInstallation("admin");
+if (isEspace) preparerInstallation("espace");
 if (!isAdmin && !isPdfViewer) animer();
 
 createRoot(document.getElementById("root")!).render(

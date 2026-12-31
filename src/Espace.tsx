@@ -5,6 +5,7 @@ import "./accueil.css";
 import "./espace.css";
 import Abonnement, { type Etape } from "./Abonnement";
 import Activite from "./Activite";
+import BoutonInstaller, { installee } from "./installer";
 
 const G = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
@@ -124,10 +125,11 @@ export default function Espace() {
       </form>
       <button className="esp-alt" onClick={google}><G />Continuer avec Google</button>
       {!creating && <button className="esp-link" onClick={forgot}>Mot de passe oublié</button>}
-      <button className="esp-link" onClick={() => { history.replaceState(null, "", creating ? "/connexion" : "/inscription"); setCreating(!creating); setMessage(""); }}>
+      <button className="esp-link" onClick={() => { if (!installee()) history.replaceState(null, "", creating ? "/connexion" : "/inscription"); setCreating(!creating); setMessage(""); }}>
         {creating ? "J'ai déjà un compte" : "Créer un compte"}
       </button>
       {message && <p role="alert">{message}</p>}
+      <BoutonInstaller className="esp-alt" />
     </main>
   );
 
@@ -151,6 +153,7 @@ export default function Espace() {
             <button>Enregistrer</button>
           </form>}
         </section>
+        <BoutonInstaller className="esp-alt" />
         <p className="esp-help"><a href="/aide">Centre d'aide</a> <a href="/legal/conditions.html">Conditions</a> <a href="/legal/confidentialite.html">Confidentialité</a></p>
         </>}
       </main>

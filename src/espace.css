@@ -184,3 +184,4 @@
 .etapes .offer b{justify-self:end;margin-right:26px}
 .etapes .offer ul{grid-column:1/-1}
 .act-classe{margin:0 0 12px;color:var(--ink);font-weight:600}
+.esp-app .esp-main>.esp-alt{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:14px;border:1px solid #d7deec;border-radius:12px;background:#fff;color:#14213D;font-weight:700}
