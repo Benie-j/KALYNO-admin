@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import katex from "katex";
+import { useRetour } from "./retour";
 import {
   Bold, Italic, Underline, Strikethrough, List, ListOrdered, Heading2, Superscript, Subscript,
   Quote, Eraser, Sigma, Palette, Square, X, Save, Highlighter, Eye, ChevronDown, Table as TableIcon
@@ -159,7 +160,7 @@ function findPlaceholder(root: Node, after: Node | null, afterOffset: number): {
 }
 
 export default function CapsuleEditor({
-  initial, editing, saving, onCancel, onSave
+  initial, editing, saving, onCancel: fermerSansDemander, onSave
 }: Props) {
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRange = useRef<Range | null>(null);
@@ -175,6 +176,12 @@ export default function CapsuleEditor({
   const [preview, setPreview] = useState("");
   const [formError, setFormError] = useState("");
   const [brokenList, setBrokenList] = useState<string[]>([]);
+
+  const modifie = useRef(false);
+  const onCancel = () => {
+    if (!modifie.current || window.confirm("Quitter sans enregistrer les modifications ?")) fermerSansDemander();
+  };
+  useRetour(true, onCancel);
 
   useEffect(() => {
     if (editorRef.current) editorRef.current.innerHTML = initial.body;
@@ -381,7 +388,7 @@ export default function CapsuleEditor({
 
   return (
     <div className="editor-overlay" role="presentation">
-      <form className="capsule-editor" onSubmit={submit} onKeyDown={onFormKey} role="dialog"
+      <form className="capsule-editor" onInput={() => { modifie.current = true; }} onSubmit={submit} onKeyDown={onFormKey} role="dialog"
         aria-modal="true" aria-labelledby="capsule-editor-title">
         <header className="editor-header">
           <div>

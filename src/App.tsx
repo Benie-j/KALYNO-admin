@@ -1,4 +1,5 @@
 import ClicsApplication from "./ClicsApplication";
+import { useRetour } from "./retour";
 import AdminNav from "./AdminNav";
 import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -13,9 +14,7 @@ import GenerationErrorsManager from "./GenerationErrorsManager";
 import PushDeliveryManager from "./PushDeliveryManager";
 import GenerationManager from "./GenerationManager";
 import AiUsageManager from "./AiUsageManager";
-import PlatformApiManager from "./PlatformApiManager";
 import OverviewDashboard from "./OverviewDashboard";
-import FrenchConcoursStudio from "./FrenchConcoursStudio";
 import CapsuleEditor, { renderPreview, type CapsuleEditorDraft } from "./CapsuleEditor";
 import LevelsManager from "./LevelsManager";
 import ThemesManager from "./ThemesManager";
@@ -23,7 +22,6 @@ import MotivationManager from "./MotivationManager";
 import FaqManager from "./FaqManager";
 import ReportsManager, { isWelcomeReport, type ReportSourceRef } from "./ReportsManager";
 import DocumentLibraryManager from "./DocumentLibraryManager";
-import PasserelleManager from "./PasserelleManager";
 import ConcoursBlancManager from "./ConcoursBlancManager";
 import { SlidersHorizontal } from "lucide-react";
 import FirstChallengeComposer from "./FirstChallengeComposer";
@@ -132,6 +130,13 @@ export default function App() {
   const [openSessionId, setOpenSessionId] = useState("");
   const [previewId, setPreviewId] = useState("");
   useEffect(() => { setSessionView("sessions"); setOpenSessionId(""); setPreviewId(""); }, [chapterId]);
+  // Retour du téléphone : on remonte d'un niveau au lieu de quitter le site.
+  const dansCours = section === "courses";
+  useRetour(section !== "overview", () => setSection("overview"));
+  useRetour(dansCours && courseView !== "subjects", () => setCourseView("subjects"));
+  useRetour(dansCours && courseView === "lesson", () => setCourseView("lessons"));
+  useRetour(dansCours && courseView === "lesson" && sessionView !== "sessions", () => { setSessionView("sessions"); setPreviewId(""); });
+  useRetour(dansCours && courseView === "lesson" && sessionView === "preview", () => { setSessionView("blocks"); setPreviewId(""); });
   const scopeCapsules = useMemo(() => capsules
     .filter(c => openSessionId === UNASSIGNED ? !c.session_id : c.session_id === openSessionId)
     .sort((a, b) => a.position - b.position), [capsules, openSessionId]);
@@ -759,11 +764,8 @@ export default function App() {
 
   const nav = [
     { id: "overview" as Section, label: "Vue générale", icon: LayoutDashboard },
-    { id: "frenchstudio" as Section, label: "Studio français · Concours", icon: BookOpen },
-    { id: "platformapi" as Section, label: "Platform API · Console", icon: Cloud },
     { id: "concours" as Section, label: "Concours blancs", icon: FileText },
     { id: "documents" as Section, label: "Bibliothèque documentaire", icon: FileText },
-    { id: "passerelle" as Section, label: "Passerelle · PDF", icon: Link2 },
     { id: "aiusage" as Section, label: "Consommation IA", icon: Activity },
     { id: "generation" as Section, label: "Génération IA", icon: Sparkles },
     { id: "pushes" as Section, label: "Notifications push", icon: Bell },
@@ -775,7 +777,6 @@ export default function App() {
     { id: "banners" as Section, label: "Explorer · À la une", icon: Sparkles },
     { id: "motivation" as Section, label: "Accueil · Examens & citations", icon: Activity },
     { id: "firstchallenge" as Section, label: "Premier défi · Onboarding", icon: Rocket },
-    { id: "semantic" as Section, label: "Évaluation · Seuils", icon: SlidersHorizontal },
     { id: "reports" as Section, label: "Signalements élèves", icon: Flag },
     { id: "faq" as Section, label: "Centre d’aide · FAQ", icon: CircleHelp },
   ];
@@ -797,11 +798,8 @@ export default function App() {
         <div className="content-wrap">
           {section === "overview" && <><OverviewDashboard onNavigate={setSection} /><ClicsApplication /></>}
 
-          {section === "frenchstudio" && <FrenchConcoursStudio />}
-          {section === "platformapi" && <PlatformApiManager />}
           {section === "concours" && <ConcoursBlancManager />}
           {section === "documents" && <DocumentLibraryManager />}
-          {section === "passerelle" && <PasserelleManager />}
           {section === "aiusage" && <AiUsageManager />}
           {section === "generation" && <GenerationManager onOpenLogs={() => setSection("errors")} />}
           {section === "pushes" && <PushDeliveryManager />}

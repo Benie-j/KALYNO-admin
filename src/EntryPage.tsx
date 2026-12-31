@@ -1,3 +1,4 @@
+import { useRetour } from "./retour";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, CircleAlert, Save, X } from "lucide-react";
 import MathField, { MathHtml } from "./MathField";
@@ -130,6 +131,7 @@ export default function EntryPage({ spec, onClose }: { spec: EntrySpec; onClose:
 
   submitRef.current = () => { void submit(); };
   closeRef.current = requestClose;
+  useRetour(true, () => closeRef.current());
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

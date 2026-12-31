@@ -48,3 +48,27 @@
   .app-shell :is(input,select,textarea){font-size:16px}
   .cb-save{bottom:calc(66px + env(safe-area-inset-bottom))}
 }
+
+/* Éditeur de bloc : aucune section ne doit s'écraser */
+.app-shell .capsule-editor>*,.app-shell .editor-fields>*{flex-shrink:0}
+@media(max-width:760px){
+  .app-shell .topbar{padding:10px 14px;min-height:0}
+  .app-shell .topbar h1{font-size:18px}
+  .app-shell .content-wrap{padding:12px 10px}
+  .app-shell .page-intro h2{font-size:19px}
+  .app-shell .page-intro p{font-size:13px}
+  .app-shell .panel{padding:12px}
+  .app-shell .chapter-row{flex-wrap:wrap;gap:6px;padding:10px 0}
+  .app-shell .chapter-row .chapter-select{flex:1 1 100%;width:100%;min-width:0;gap:10px;text-align:left}
+  .app-shell .chapter-title{flex:1;min-width:0}
+  .app-shell .chapter-row .row-actions{width:100%;justify-content:flex-end}
+  .app-shell .chapter-row .block-move{flex:1 1 100%;max-width:100%}
+  .app-shell .editor-overlay{padding:0;display:block}
+  .app-shell .capsule-editor{width:100%;min-height:100dvh;max-height:none;overflow:visible;border-radius:0;padding:14px 12px;gap:14px}
+  .app-shell .editor-header h2{font-size:19px}
+  .app-shell .editor-fields input,.app-shell .editor-fields select{padding:9px 11px}
+  .app-shell .rich-editor{min-height:260px;max-height:none;font-size:16px;padding:12px}
+  .app-shell .editor-toolbar{gap:4px;padding:8px}
+  .app-shell .editor-toolbar>button:not(.color-swatch){width:36px;height:36px}
+  .app-shell .editor-actions{position:sticky;bottom:0;background:#fff;padding:10px 0;z-index:5}
+}

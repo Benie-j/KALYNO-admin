@@ -1,19 +1,21 @@
 import { useState } from "react";
 import { LogOut, Menu, X, type LucideIcon } from "lucide-react";
 import "./pro.css";
+import { useRetour } from "./retour";
 
 type Item = { id: string; label: string; icon: LucideIcon };
 const GROUPES: [string, string[]][] = [
   ["Pilotage", ["overview", "reports"]],
-  ["Contenus", ["courses", "themes", "levels", "freeexercises", "concours", "documents", "passerelle", "frenchstudio"]],
+  ["Contenus", ["courses", "themes", "levels", "freeexercises", "concours", "documents"]],
   ["Application élève", ["banners", "motivation", "firstchallenge", "pushes", "faq"]],
-  ["IA et technique", ["generation", "semantic", "aiusage", "errors", "platformapi"]],
+  ["IA et technique", ["generation", "aiusage", "errors"]],
 ];
 const BARRE: [string, string][] = [["overview", "Accueil"], ["courses", "Cours"], ["concours", "Concours"], ["reports", "Signalements"]];
 
 export default function AdminNav<T extends string>({ items, section, onSelect, badge, onSignOut }:
   { items: (Item & { id: T })[]; section: T; onSelect: (id: T) => void; badge: number; onSignOut: () => void }) {
   const [ouvert, setOuvert] = useState(false);
+  useRetour(ouvert, () => setOuvert(false));
   const bouton = (item: Item & { id: T }, libelle = item.label) => {
     const Icon = item.icon;
     return <button key={item.id} type="button" className={`an-item ${section === item.id ? "on" : ""}`}
