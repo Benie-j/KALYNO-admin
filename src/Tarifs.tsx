@@ -12,10 +12,10 @@ const BASE: Plan[] = [
 const fcfa = (n: number) => `${n.toLocaleString("fr-FR")} F`;
 
 export default function Tarifs({ href }: { href?: string }) {
-  const [live, setLive] = useState<Plan[] | null>(null);
+  const [live, setLive] = useState<Plan[] | null>(() => (globalThis as { __PLANS__?: Plan[] }).__PLANS__ ?? null);
   useEffect(() => {
     supabase.from("billing_plans").select("code,name,price_fcfa,duration_days,generations_per_month,text_ai_per_month").eq("is_active", true)
-      .then(({ data }) => setLive(data));
+      .then(({ data }) => { if (data) setLive(data); });
   }, []);
   const plans = BASE.map(b => {
     const found = live?.find(p => p.code === b.code);
