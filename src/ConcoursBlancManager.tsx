@@ -49,7 +49,7 @@ export default function ConcoursBlancManager() {
   };
 
   return <section className="page" style={{ display: "grid", gap: 12 }}>
-    <h2>Concours blancs</h2>
+    <h2>Examens blancs</h2>
     <select value={s.id ?? ""} onChange={(e) => { setS(liste.find((x) => x.id === e.target.value) ?? vide); setMsg(""); }}>
       <option value="">Nouveau sujet</option>
       {liste.map((x) => <option key={x.id} value={x.id}>{x.title}{x.published ? "" : " (brouillon)"}</option>)}

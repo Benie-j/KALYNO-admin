@@ -766,7 +766,7 @@ export default function App() {
 
   const nav = [
     { id: "overview" as Section, label: "Vue générale", icon: LayoutDashboard },
-    { id: "concours" as Section, label: "Concours blancs", icon: FileText },
+    { id: "concours" as Section, label: "Examens blancs", icon: FileText },
     { id: "documents" as Section, label: "Bibliothèque documentaire", icon: FileText },
     { id: "aiusage" as Section, label: "Consommation IA", icon: Activity },
     { id: "generation" as Section, label: "Génération IA", icon: Sparkles },

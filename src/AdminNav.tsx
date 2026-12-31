@@ -11,7 +11,7 @@ const GROUPES: [string, string[]][] = [
   ["Application élève", ["banners", "motivation", "firstchallenge", "pushes", "faq"]],
   ["IA et technique", ["generation", "aiusage", "errors"]],
 ];
-const BARRE: [string, string][] = [["overview", "Accueil"], ["courses", "Cours"], ["concours", "Concours"], ["reports", "Signalements"]];
+const BARRE: [string, string][] = [["overview", "Accueil"], ["courses", "Cours"], ["concours", "Examens"], ["reports", "Signalements"]];
 
 export default function AdminNav<T extends string>({ items, section, onSelect, badge, onSignOut }:
   { items: (Item & { id: T })[]; section: T; onSelect: (id: T) => void; badge: number; onSignOut: () => void }) {
