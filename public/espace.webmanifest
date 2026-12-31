@@ -1,26 +1,26 @@
 {
  "id": "/espace",
- "name": "KALYNO Mon espace",
- "short_name": "KALYNO",
+ "name": "KALYNO Web",
+ "short_name": "KALYNO Web",
  "lang": "fr",
  "start_url": "/espace",
  "scope": "/espace",
  "display": "standalone",
- "background_color": "#ffffff",
+ "background_color": "#14213D",
  "theme_color": "#14213D",
  "icons": [
   {
-   "src": "/icone-192.png",
+   "src": "/icone-web-192.png",
    "sizes": "192x192",
    "type": "image/png"
   },
   {
-   "src": "/icone-512.png",
+   "src": "/icone-web-512.png",
    "sizes": "512x512",
    "type": "image/png"
   },
   {
-   "src": "/icone-masque-512.png",
+   "src": "/icone-web-masque-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
