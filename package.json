@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/prerendu.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test tests/tableExercise.test.ts tests/pdfFigures.test.ts tests/pdfFiguresGroup.test.ts tests/passerelle.test.ts"
   },

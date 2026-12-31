@@ -1,7 +1,7 @@
 // Référencement : titre, description et indexation selon l'adresse.
-const BASE = "https://www.kalyno.site";
+export const BASE = "https://www.kalyno.site";
 
-const PAGES: Record<string, [string, string]> = {
+export const PAGES: Record<string, [string, string]> = {
   "/": ["KALYNO : révise BEPC, BAC et concours en Côte d'Ivoire", "Cours, exercices et répétition espacée pour réviser le BEPC (3e), le BAC (A1, A2, C, D) et le concours CAFOP en Côte d'Ivoire."],
   "/fonctionnalites": ["Cours en ligne, exercices corrigés et QCM | KALYNO", "Cours en ligne, exercices corrigés, QCM et répétition espacée pour préparer examens et concours en Côte d'Ivoire."],
   "/tarifs": ["Tarifs et formules | KALYNO", "Découvre les formules KALYNO pour préparer le BEPC, le BAC et le concours CAFOP en Côte d'Ivoire."],

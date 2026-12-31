@@ -7,9 +7,12 @@
     }
   ],
   "rewrites": [
+    { "source": "/fonctionnalites", "destination": "/fonctionnalites/index.html" },
+    { "source": "/tarifs", "destination": "/tarifs/index.html" },
+    { "source": "/aide", "destination": "/aide/index.html" },
     {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
     }
   ]
 }

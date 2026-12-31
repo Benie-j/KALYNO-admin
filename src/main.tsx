@@ -1,13 +1,15 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App";
-import Espace from "./Espace";
 import Accueil from "./Accueil";
-import OAuthConsent from "./OAuthConsent";
-import PdfViewerPage from "./PdfViewerPage";
 import "./styles.css";
 import { applySeo } from "./seo";
 import { animer } from "./anim";
+
+// Chargés à la demande : les visiteurs des pages publiques ne téléchargent pas ce code.
+const App = lazy(() => import("./App"));
+const Espace = lazy(() => import("./Espace"));
+const OAuthConsent = lazy(() => import("./OAuthConsent"));
+const PdfViewerPage = lazy(() => import("./PdfViewerPage"));
 
 const isOAuthConsent =
   window.location.pathname.replace(/\/+$/, "") === "/oauth/consent";
@@ -26,6 +28,6 @@ if (!isAdmin && !isPdfViewer) animer();
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {isPdfViewer ? <PdfViewerPage /> : isOAuthConsent ? <OAuthConsent /> : isEspace ? <Espace /> : isAdmin ? <App /> : <Accueil />}
+    <Suspense fallback={null}>{isPdfViewer ? <PdfViewerPage /> : isOAuthConsent ? <OAuthConsent /> : isEspace ? <Espace /> : isAdmin ? <App /> : <Accueil />}</Suspense>
   </React.StrictMode>
 );
