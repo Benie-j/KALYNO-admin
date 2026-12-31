@@ -1,0 +1,125 @@
+From 808c80ef046c7dd2d82074ab7d18c9163626c077 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 23:19:06 +0000
+Subject: [PATCH] =?UTF-8?q?Activit=C3=A9=20:=20retire=20=C2=AB=20Mon=20his?=
+ =?UTF-8?q?torique=20=C2=BB?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ src/Activite.tsx   |  2 --
+ src/Historique.tsx | 60 ----------------------------------------------
+ src/espace.css     |  6 -----
+ 3 files changed, 68 deletions(-)
+ delete mode 100644 src/Historique.tsx
+
+diff --git a/src/Activite.tsx b/src/Activite.tsx
+index a984848..57ad637 100644
+--- a/src/Activite.tsx
++++ b/src/Activite.tsx
+@@ -1,6 +1,5 @@
+ import { useEffect, useState } from "react";
+ import { supabase } from "./lib/supabase";
+-import Historique from "./Historique";
+ 
+ type Data = { seances: number; lecons: number; exercices: number; cartes: number; aRevoir: number; jours: { nom: string; n: number }[]; reussite: number | null };
+ 
+@@ -57,7 +56,6 @@ export default function Activite({ userId }: { userId: string }) {
+           <p><strong>{data.reussite === null ? "–" : `${data.reussite} %`}</strong> de réussite sur 7 jours</p>
+         </div>
+       </div>
+-      <Historique userId={userId} />
+     </div>
+   );
+ }
+diff --git a/src/Historique.tsx b/src/Historique.tsx
+deleted file mode 100644
+index 75cb44c..0000000
+--- a/src/Historique.tsx
++++ /dev/null
+@@ -1,60 +0,0 @@
+-import { useEffect, useState } from "react";
+-import { supabase } from "./lib/supabase";
+-
+-type Type = "Dojo" | "Exercice" | "Séance";
+-type Ligne = { cle: string; type: Type; titre: string; detail: string; date: number };
+-const PAS = 20;
+-const VERDICTS: Record<string, string> = { CORRECT: "réussi", PARTIAL: "en partie juste", INCORRECT: "à revoir" };
+-
+-// Chaque source renvoie ses « limite » éléments les plus récents : les « limite » premiers
+-// de la liste fusionnée sont donc bien les plus récents, toutes activités confondues.
+-async function charger(uid: string, limite: number) {
+-  const [d, e, s] = await Promise.all([
+-    supabase.from("student_dojo_attempts").select("client_attempt_id,attempted_at,is_success,lesson_title,subject_name", { count: "exact" })
+-      .eq("user_id", uid).order("attempted_at", { ascending: false }).limit(limite),
+-    supabase.from("exercise_attempts").select("id,created_at,verdict,score,generated_exercises(title)", { count: "exact" })
+-      .eq("user_id", uid).order("created_at", { ascending: false }).limit(limite),
+-    supabase.from("lesson_session_progress").select("session_id,completed_at,lesson_sessions(title)", { count: "exact" })
+-      .eq("user_id", uid).order("completed_at", { ascending: false }).limit(limite),
+-  ]);
+-  const erreur = d.error || e.error || s.error;
+-  if (erreur) throw erreur;
+-  const titreLie = (x: unknown) => (Array.isArray(x) ? x[0] : x as { title?: string } | null)?.title?.replace(/<[^>]*>/g, "");
+-  const lignes: Ligne[] = [
+-    ...d.data!.map(x => ({ cle: `d${x.client_attempt_id}`, type: "Dojo" as const, titre: x.lesson_title || "Révision au Dojo",
+-      detail: [x.subject_name, x.is_success ? "réussi" : "à revoir"].filter(Boolean).join(", "), date: Number(x.attempted_at) })),
+-    ...e.data!.map(x => ({ cle: `e${x.id}`, type: "Exercice" as const, titre: titreLie(x.generated_exercises) || "Exercice",
+-      detail: [VERDICTS[x.verdict ?? ""] ?? "en attente de correction", x.score === null ? "" : `${Math.round(Number(x.score))} %`].filter(Boolean).join(", "), date: Date.parse(x.created_at) })),
+-    ...s.data!.map(x => ({ cle: `s${x.session_id}`, type: "Séance" as const, titre: titreLie(x.lesson_sessions) || "Séance de cours",
+-      detail: "terminée", date: Date.parse(x.completed_at) })),
+-  ].sort((a, b) => b.date - a.date);
+-  return { lignes: lignes.slice(0, limite), total: (d.count ?? 0) + (e.count ?? 0) + (s.count ?? 0) };
+-}
+-
+-export default function Historique({ userId }: { userId: string }) {
+-  const [limite, setLimite] = useState(PAS);
+-  const [data, setData] = useState<{ lignes: Ligne[]; total: number } | null>(null);
+-  const [echec, setEchec] = useState(false);
+-  useEffect(() => {
+-    let annule = false;
+-    setEchec(false);
+-    charger(userId, limite).then(d => { if (!annule) setData(d); }).catch(() => { if (!annule) setEchec(true); });
+-    return () => { annule = true; };
+-  }, [userId, limite]);
+-  return (
+-    <div className="act-bloc"><h3>Mon historique</h3>
+-      {echec && <p role="alert">L'historique n'a pas pu être chargé. Actualise la page.</p>}
+-      {!data ? !echec && <p>Chargement…</p>
+-        : data.total === 0 ? <p>Rien pour le moment. Commence une leçon dans l'application.</p>
+-        : <>
+-          {data.lignes.map(r => <p className="act-ligne" key={r.cle}>
+-            <span>{r.titre}<small><b className={`act-type t-${r.type[0]}`}>{r.type}</b> {r.detail}</small></span>
+-            <time>{new Date(r.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}</time>
+-          </p>)}
+-          {data.lignes.length < data.total && <button type="button" className="esp-link" disabled={!echec && data.lignes.length < Math.min(limite, data.total)} onClick={() => setLimite(limite + PAS)}>
+-            Voir plus ({data.total - data.lignes.length} restants)
+-          </button>}
+-        </>}
+-    </div>
+-  );
+-}
+diff --git a/src/espace.css b/src/espace.css
+index c8ca464..77ae1d3 100644
+--- a/src/espace.css
++++ b/src/espace.css
+@@ -101,8 +101,6 @@
+ .act-bloc p strong{font-size:1.6rem;color:var(--ink);margin-right:6px}
+ .act-barres{display:grid;grid-template-columns:repeat(7,1fr);align-items:end;text-align:center;font-size:.8rem}
+ .act-barres i{display:block;width:60%;margin:4px auto;border-radius:6px;background:var(--ink)}
+-.acc .act-ligne{display:flex;justify-content:space-between;gap:12px;margin:0;padding:10px 0;border-top:1px solid #e3e8ef}
+-.act-ligne small{display:block}
+ 
+ /* Liens */
+ .esp-help{flex-wrap:wrap;gap:8px!important}
+@@ -194,7 +192,3 @@
+ .etapes .offer{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:8px}
+ .etapes .offer b{justify-self:end;margin-right:26px}
+ .etapes .offer ul{grid-column:1/-1}
+-.act-type{font-weight:600;padding:1px 8px;border-radius:99px;margin-right:4px}
+-.act-type.t-D{background:#fef3c7;color:#92400e}
+-.act-type.t-E{background:#f3e4ee;color:#7a3e6b}
+-.act-type.t-S{background:#e2f5ec;color:#0b6b4a}
+-- 
+2.43.0
+

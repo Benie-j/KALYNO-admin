@@ -1,0 +1,73 @@
+From a80f8f507caa7c5e41a85f4ab95ac5adf72322f8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 23:25:43 +0000
+Subject: [PATCH] =?UTF-8?q?Espace=20=C3=A9l=C3=A8ve=20:=20retire=20=C2=AB?=
+ =?UTF-8?q?=20Mes=20abonnements=20=C2=BB?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ src/Abonnement.tsx |  9 ---------
+ src/espace.css     | 11 +----------
+ 2 files changed, 1 insertion(+), 19 deletions(-)
+
+diff --git a/src/Abonnement.tsx b/src/Abonnement.tsx
+index 8b3e12d..177f101 100644
+--- a/src/Abonnement.tsx
++++ b/src/Abonnement.tsx
+@@ -162,15 +162,6 @@ export default function Abonnement({ userId, streak, etape }: { userId: string;
+           <div className="barre"><button className="suite" disabled={busy} onClick={submit}>{busy ? "Ouverture du paiement…" : `Payer ${fcfa(total(plan.price_fcfa, months))}`}</button></div>
+         </>}
+       </div>}
+-
+-      {etape === "" && subs.length > 0 && <section className="history">
+-        <h3>Mes abonnements</h3>
+-        <ul>{subs.map(s => <li key={s.starts_at}>
+-          <strong>{name(s.plan_code)}</strong>
+-          <span>du {day(s.starts_at)} au {day(s.ends_at)}</span>
+-          <em className={new Date(s.ends_at) >= new Date() && new Date(s.starts_at) <= new Date() ? "actif" : ""}>{new Date(s.ends_at) < new Date() ? "Terminé" : new Date(s.starts_at) > new Date() ? "À venir" : "En cours"}</em>
+-        </li>)}</ul>
+-      </section>}
+     </>
+   );
+ }
+diff --git a/src/espace.css b/src/espace.css
+index 77ae1d3..c50844c 100644
+--- a/src/espace.css
++++ b/src/espace.css
+@@ -28,7 +28,7 @@
+ .esp-main h3{margin:0 0 12px}
+ .esp-note{background:#fff3e2;border-radius:10px;padding:12px 16px}
+ .acc .esp-note{color:var(--title)}
+-.acc section.pass,.acc section.history,.acc section.account{padding:24px;border-radius:16px}
++.acc section.pass,.acc section.account{padding:24px;border-radius:16px}
+ .pass{background:var(--ink);color:#fff;border-bottom:6px solid var(--sun)}
+ .acc .pass h2{text-align:left;margin:0;font-size:1.75rem}
+ .acc .pass p{color:#cdd5e1;margin:4px 0 0}
+@@ -66,10 +66,6 @@
+ .summary button:disabled{opacity:.5;cursor:default}
+ .summary small{display:block;color:var(--grey);text-align:center}
+ .acc section.history,.acc section.account{background:#fff;border:1px solid #e3e8ef;margin-top:24px}
+-.history ul{list-style:none;margin:0;padding:0}
+-.history li{display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 0;border-top:1px solid #e3e8ef}
+-.history strong{color:var(--title)}
+-.history em{font-style:normal;margin-left:auto;color:var(--title);font-weight:500}
+ .account form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;max-width:none;margin:0}
+ .account label{display:grid;gap:6px;flex:1 1 200px;font-weight:500}
+ .account input{font:inherit;padding:11px;border:1px solid #cdd5e1;border-radius:10px;width:100%}
+@@ -152,11 +148,6 @@
+ .moyen i img{width:100%;height:100%;object-fit:contain;background:#fff}
+ .esp-app .moyen input{order:3;width:22px;height:22px;margin:0}
+ .moyen span{font-weight:600}
+-.history li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px}
+-.history li strong{font-size:1.05rem}
+-.history li span{grid-column:1/-1;grid-row:2;color:var(--grey)}
+-.history li em{grid-column:2;grid-row:1;margin:0;padding:4px 12px;border-radius:99px;background:#eef1f6;font-size:.82rem}
+-.history li em.actif{background:#dcf5e6;color:#11643a}
+ 
+ /* Paiement compact : chaque étape tient sur un écran de téléphone */
+ .esp-app:has(.etapes) .esp-bar{padding-top:4px;padding-bottom:4px}
+-- 
+2.43.0
+
