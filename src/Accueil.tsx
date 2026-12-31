@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 import "./accueil.css";
 import Tarifs from "./Tarifs";
+import TarifsClasses from "./TarifsClasses";
 
 const SCREENS = [
   { n: "explorer", t: "Cours", d: "Reprends là où tu t'es arrêté.", p: ["Tes matières, leçon par leçon", "Ta progression dans chaque matière", "Un bouton pour continuer ta leçon"] },
@@ -135,7 +136,9 @@ export default function Accueil() {
         </section>}
         {on("/", "/tarifs") && <section id="formules">
           <h2>Choisis ta formule</h2>
+          <h3>Pour les concours</h3>
           <Tarifs href={connected ? "/espace" : "/inscription"} />
+          <TarifsClasses />
         </section>}
         {on("/", "/tarifs", "/aide") && <section id="faq" className="acc-faq">
           <h2>Questions fréquentes</h2>
