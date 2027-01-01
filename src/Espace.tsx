@@ -21,6 +21,9 @@ const lireEtape = (): Etape => {
   return h === "formule" || h === "duree" || h === "paiement" ? h : "";
 };
 
+const PREPAS: Record<string, string> = { "bepc-3e": "BEPC (3e)", "bac-a1": "BAC Tle A1", "bac-a2": "BAC Tle A2", "bac-c": "BAC Tle C", "bac-d": "BAC Tle D", "classe-privee": "Classe Privée", cafop: "Concours CAFOP", "autres-concours": "Autres concours" };
+const prepaChoisie = () => { const c = new URLSearchParams(location.search).get("prepa") ?? ""; return Object.hasOwn(PREPAS, c) ? c : ""; };
+
 export default function Espace() {
   const [etape, setEtape] = useState<Etape>(lireEtape);
   useEffect(() => {
@@ -73,7 +76,7 @@ export default function Espace() {
     e.preventDefault(); setBusy(true); setMessage("");
     const credentials = { email: email.trim(), password };
     const { data, error } = creating
-      ? await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: `${location.origin}/espace` } })
+      ? await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: `${location.origin}/espace`, ...(prepaChoisie() && { data: { preparation: prepaChoisie() } }) } })
       : await supabase.auth.signInWithPassword(credentials);
     if (error) setMessage(creating ? `Inscription impossible : ${error.message}` : "E-mail ou mot de passe incorrect, ou compte non confirmé.");
     else if (creating && !data.session) setMessage("Ouvre le lien reçu par e-mail pour confirmer ton compte.");
@@ -117,6 +120,7 @@ export default function Espace() {
       <a className="acc-logo" href="/">KALYNO</a>
       <h1>{creating ? "Inscription" : "Connexion"}</h1>
       <p>{creating ? "Crée ton compte." : "Connecte-toi avec le même compte que dans l'application."}</p>
+      {creating && prepaChoisie() && <p className="esp-prepa">Tu prépares : <strong>{PREPAS[prepaChoisie()]}</strong></p>}
       <form onSubmit={submit}>
         <label>E-mail<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label>Mot de passe<input type={visible ? "text" : "password"} required minLength={8} autoComplete={creating ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} /></label>

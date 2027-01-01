@@ -199,3 +199,14 @@ html{scroll-behavior:smooth}
 .acc .acc-hero .acc-store p,.acc .acc-store p{min-height:1.4em;margin:8px 0 0;font-size:14px;color:#fff}
 .acc .acc-photo{width:100%;max-width:560px;margin:0;justify-self:center}
 .acc .acc-photo img{display:block;width:100%;height:auto;border-radius:24px;box-shadow:0 18px 40px rgba(20,33,61,.18)}
+
+/* Accueil : tarifs résumés, connexion dans le menu, préparation choisie */
+.acc-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:760px;margin:32px auto 16px}
+.acc .acc-plans a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:18px 6px;background:#f6f8fc;border:1px solid #e3e8ef;border-radius:14px;color:var(--ink);text-align:center}
+.acc .acc-plans a:hover{border-color:var(--sun)}
+.acc-plans strong{font-size:clamp(1.1rem,4.6vw,1.8rem)}
+.acc-plans small{color:var(--grey)}
+.acc #formules>.acc-sub{text-align:center}
+.acc #formules>.acc-btn{display:block;width:max-content;margin:16px auto 0}
+.acc .acc-nav-login{color:var(--grey)}
+.acc .esp-prepa{background:#e8ebf3;border-radius:10px;padding:8px 14px;color:var(--ink);text-align:center}

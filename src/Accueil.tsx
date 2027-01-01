@@ -2,7 +2,7 @@ import BoutonApp from "./BoutonApp";
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 import "./accueil.css";
-import Tarifs from "./Tarifs";
+import Tarifs, { TarifsResume } from "./Tarifs";
 import TarifsClasses from "./TarifsClasses";
 
 const SCREENS = [
@@ -10,9 +10,10 @@ const SCREENS = [
   { n: "exercices", t: "Exercices", d: "Des défis corrigés par KALYNO.", p: ["Demande de nouveaux exercices", "Chaque réponse est analysée", "Une compétition chaque semaine"] },
   { n: "dojo", t: "Dojo", d: "Le Dojo t'interroge sur tes leçons. Les Exercices, eux, te font appliquer.", p: ["Des questions de cours sur chaque leçon", "Des QCM, puis des réponses courtes à écrire quand tu progresses", "La répétition espacée repose chaque question avant que tu l'oublies", "Une série à garder et des ceintures à gagner"] },
 ];
-const PREPARATIONS = [
-  { titre: "Examens scolaires", choix: [["3e", "BEPC"], ["Tle A1", "BAC"], ["Tle A2", "BAC"], ["Tle C", "BAC"], ["Tle D", "BAC"], ["Classe Privée", "Sur mesure"]] },
-  { titre: "Concours", choix: [["CAFOP", "Concours"], ["Autres concours", "À choisir dans l'application"]] },
+// [libellé, sous-titre, code transmis à l'inscription]
+const PREPARATIONS: { titre: string; choix: [string, string, string][] }[] = [
+  { titre: "Examens scolaires", choix: [["3e", "BEPC", "bepc-3e"], ["Tle A1", "BAC", "bac-a1"], ["Tle A2", "BAC", "bac-a2"], ["Tle C", "BAC", "bac-c"], ["Tle D", "BAC", "bac-d"], ["Classe Privée", "Sur mesure", "classe-privee"]] },
+  { titre: "Concours", choix: [["CAFOP", "Concours", "cafop"], ["Autres concours", "À choisir dans l'application", "autres-concours"]] },
 ];
 const HEADS: Record<string, [string, string]> = {
   "/fonctionnalites": ["Fonctionnalités", "Cours, exercices, Dojo et suivi : ce que KALYNO fait pour toi."],
@@ -62,8 +63,9 @@ export default function Accueil() {
       <header><a className="acc-logo" href="/">KALYNO</a>
         <button className="acc-burger" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><span /><span /><span /></button>
         <nav className={menu ? "open" : ""}>{[["/", "Accueil"], ["/fonctionnalites", "Fonctionnalités"], ["/tarifs", "Tarifs"], ["/aide", "Aide"]].map(([h, t]) =>
-          <a key={h} href={h} aria-current={page === h ? "page" : undefined}>{t}</a>)}</nav>
-        <a className="acc-btn small" href={connected ? "/espace" : "/connexion"}>{connected ? "Mon espace" : "Se connecter"}</a>
+          <a key={h} href={h} aria-current={page === h ? "page" : undefined}>{t}</a>)}
+          {!connected && <a className="acc-nav-login" href="/connexion">Se connecter</a>}</nav>
+        <a className="acc-btn small" href={connected ? "/espace" : "/inscription"}>{connected ? "Mon espace" : "Commencer"}</a>
       </header>
       <main>
         {HEADS[page] && <div className="acc-head"><h1>{HEADS[page][0]}</h1><p>{HEADS[page][1]}</p></div>}
@@ -79,12 +81,6 @@ export default function Accueil() {
             {learners > 0 && <p className="acc-nb"><strong>+{learners.toLocaleString("fr-FR")}</strong> apprenants</p>}
           </div>
           <Shot n="progression" alt="Ma progression dans KALYNO : taux de rétention et préparation à l'examen" tete />
-        </section>}
-        {on("/") && <section className="acc-split">
-          <div><h2>Pour ton examen ou ton concours</h2><p>Que tu sois en 3e, en Terminale ou candidat à un concours, révise à ton rythme depuis ton téléphone.</p></div>
-          <figure className="acc-photo">
-            <img src="/illustrations/apprenants.webp" alt="Trois jeunes révisent ensemble avec un téléphone et des cahiers" width={960} height={720} loading="lazy" decoding="async" />
-          </figure>
         </section>}
         {on("/", "/fonctionnalites") && <section>
           <h2>Trois outils pour réussir ton examen ou ton concours</h2>
@@ -116,7 +112,7 @@ export default function Accueil() {
           <h2>Que prépares-tu ?</h2>
           {PREPARATIONS.map(g => <div key={g.titre}>
             <h3>{g.titre}</h3>
-            <div className="acc-classes">{g.choix.map(([c, e]) => <a key={c} href={connected ? "/espace" : "/inscription"}><strong>{c}</strong><span>{e}</span></a>)}</div>
+            <div className="acc-classes">{g.choix.map(([c, e, code]) => <a key={c} href={connected ? "/espace" : `/inscription?prepa=${code}`}><strong>{c}</strong><span>{e}</span></a>)}</div>
           </div>)}
         </section>}
         {on("/", "/fonctionnalites") && <section>
@@ -131,11 +127,11 @@ export default function Accueil() {
             <p role="status">{answer === null ? "Choisis une réponse." : answer === 1 ? "Bravo ! 3/4 = 6/8, puis 6/8 + 1/8 = 7/8." : "Pas encore. Mets d'abord les deux fractions sur 8."}</p>
           </div>
         </section>}
-        {on("/") && <section className="acc-faq">
-          <h2>Réviser en Côte d'Ivoire avec KALYNO</h2>
-          {REVISIONS.map(([q, r]) => <details key={q}><summary>{q}</summary><p>{r}</p></details>)}
+        {on("/") && <section id="formules">
+          <h2>Choisis ta formule</h2>
+          <TarifsResume />
         </section>}
-        {on("/", "/tarifs") && <section id="formules">
+        {on("/tarifs") && <section id="formules">
           <h2>Choisis ta formule</h2>
           <h3>Pour les concours</h3>
           <Tarifs href={connected ? "/espace" : "/inscription"} />
@@ -148,7 +144,7 @@ export default function Accueil() {
                 <h3>{c}</h3>
                 {faq.filter(f => f.category === c).map(f => <details key={f.question}><summary>{f.question}</summary><p>{f.answer}</p></details>)}
               </div>)
-            : FAQ.map(([q, r]) => <details key={q}><summary>{q}</summary><p>{r}</p></details>)}
+            : (on("/") ? [...FAQ, ...REVISIONS] : FAQ).map(([q, r]) => <details key={q}><summary>{q}</summary><p>{r}</p></details>)}
         </section>}
         {on("/aide") && <section className="acc-ink"><h2>Nous contacter</h2>
           <div className="acc-classes"><a href="tel:+2250574420986"><strong>Téléphone</strong><span>+225 05 74 42 09 86</span></a>

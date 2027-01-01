@@ -11,16 +11,36 @@ const BASE: Plan[] = [
 ];
 const fcfa = (n: number) => `${n.toLocaleString("fr-FR")} F`;
 
-export default function Tarifs({ href }: { href?: string }) {
+function usePlans() {
   const [live, setLive] = useState<Plan[] | null>(() => (globalThis as { __PLANS__?: Plan[] }).__PLANS__ ?? null);
   useEffect(() => {
     supabase.from("billing_plans").select("code,name,price_fcfa,duration_days,generations_per_month,text_ai_per_month").eq("is_active", true)
       .then(({ data }) => { if (data) setLive(data); });
   }, []);
-  const plans = BASE.map(b => {
+  return BASE.map(b => {
     const found = live?.find(p => p.code === b.code);
     return { ...(found ?? b), available: b.price_fcfa === 0 || Boolean(found) };
   });
+}
+
+/** Version courte pour l'accueil : trois cartes et un lien vers la page Tarifs. */
+export function TarifsResume() {
+  const plans = usePlans();
+  return (
+    <>
+      <div className="acc-plans">{plans.map(p => <a key={p.code} href="/tarifs">
+        <span>{p.name.replace("KALYNO ", "")}</span>
+        <strong>{fcfa(p.price_fcfa)}</strong>
+        <small>{p.price_fcfa ? `${p.duration_days} jours` : "Gratuit"}</small>
+      </a>)}</div>
+      <p className="acc-sub">Pour les classes : dès 2 500 F. Le paiement par Mobile Money arrive bientôt.</p>
+      <a className="acc-btn" href="/tarifs">Voir toutes les formules</a>
+    </>
+  );
+}
+
+export default function Tarifs({ href }: { href?: string }) {
+  const plans = usePlans();
   const rows: [string, (p: Plan) => string][] = [
     ["Prix", p => p.price_fcfa ? `${fcfa(p.price_fcfa)} / ${p.duration_days} jours` : "Gratuit"],
     ["Générations d'exercices (30 jours)", p => String(p.generations_per_month)],
