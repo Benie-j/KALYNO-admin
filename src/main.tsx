@@ -1,5 +1,5 @@
-import React, { lazy, Suspense } from "react";
-import { createRoot } from "react-dom/client";
+import React, { lazy, Suspense, useEffect } from "react";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import Accueil from "./Accueil";
 import "./styles.css";
 import { applySeo } from "./seo";
@@ -27,10 +27,26 @@ const isAdmin = window.location.pathname.replace(/\/+$/, "") === "/admin";
 applySeo();
 if (isAdmin) preparerInstallation("admin");
 if (isEspace) preparerInstallation("espace");
-if (!isAdmin && !isPdfViewer) animer();
+const racine = document.getElementById("root")!;
+// Seules les pages publiques pré-rendues arrivent avec du HTML (les autres reçoivent app.html, vide).
+const prerendu = racine.hasChildNodes() && !isPdfViewer && !isOAuthConsent && !isEspace && !isAdmin;
 
-createRoot(document.getElementById("root")!).render(
+// Les animations modifient le DOM : on attend la fin de l'hydratation.
+let anime = false;
+function AccueilHydrate() {
+  useEffect(() => { if (!anime) { anime = true; animer(); } }, []);
+  return <Accueil />;
+}
+
+if (prerendu) {
+  // Même arbre que le pré-rendu : pas de Suspense ici.
+  hydrateRoot(racine, <React.StrictMode><AccueilHydrate /></React.StrictMode>);
+} else {
+  if (!isAdmin && !isPdfViewer) animer();
+  createRoot(racine).render(
   <React.StrictMode>
     <Suspense fallback={null}>{isPdfViewer ? <PdfViewerPage /> : isOAuthConsent ? <OAuthConsent /> : isEspace ? <Espace /> : isAdmin ? <App /> : <Accueil />}</Suspense>
   </React.StrictMode>
-);
+
+  );
+}

@@ -162,7 +162,7 @@ export default function Accueil() {
         <div><h4>Découvrir</h4><a href="/fonctionnalites">Fonctionnalités</a><a href="/tarifs">Tarifs</a><a href="/aide">Aide</a></div>
         <div><h4>Informations</h4><a href="/legal/conditions.html">Conditions</a><a href="/legal/confidentialite.html">Confidentialité</a><a href="/legal/confidentialite.html#cookies">Cookies</a><a href="/legal/suppression-compte.html">Supprimer mon compte</a></div>
         <div><h4>Contact</h4><a href="tel:+2250574420986">+225 05 74 42 09 86</a><a href="mailto:ngoranjunior945@gmail.com">ngoranjunior945@gmail.com</a></div>
-        <small>© {new Date().getFullYear()} KALYNO</small>
+        <small suppressHydrationWarning>© {new Date().getFullYear()} KALYNO</small>
       </footer>
     </div>
   );

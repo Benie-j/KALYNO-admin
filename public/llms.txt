@@ -1,0 +1,12 @@
+# KALYNO
+
+> Cours, exercices et répétition espacée pour réviser le BEPC, le BAC (A1, A2, C, D) et le concours CAFOP en Côte d'Ivoire.
+
+## Pages publiques
+- [Accueil](https://www.kalyno.site/)
+- [Fonctionnalités](https://www.kalyno.site/fonctionnalites)
+- [Tarifs](https://www.kalyno.site/tarifs)
+- [Aide](https://www.kalyno.site/aide)
+- [Conditions d'utilisation](https://www.kalyno.site/legal/conditions.html)
+- [Confidentialité](https://www.kalyno.site/legal/confidentialite.html)
+- [Suppression de compte](https://www.kalyno.site/legal/suppression-compte.html)
