@@ -1,4 +1,5 @@
 import ClicsApplication from "./ClicsApplication";
+import Prelancement from "./Prelancement";
 import BoutonInstaller from "./installer";
 import { useRetour } from "./retour";
 import AdminNav from "./AdminNav";
@@ -39,7 +40,7 @@ type Card = { id: string; chapter_id: string; capsule_id: string | null; kind: "
 type FreeExercise = { id: string; level_id: string | null; label: string | null; kind: "flashcard" | "qcm" | "cloze"; front: string; back: string | null; choices: string[] | null; correct_index: number | null; explanation: string | null; position: number; is_published: boolean };
 type Banner = { id: string; title: string; subtitle: string | null; button_label: string | null; chapter_id: string | null; level_id: string | null; position: number; is_active: boolean };
 
-type Section = "concours" | "passerelle" | "documents" | "errors" | "pushes" | "generation" | "aiusage" | "platformapi" | "frenchstudio" | "overview" | "levels" | "courses" | "banners" | "motivation" | "themes" | "freeexercises" | "firstchallenge" | "semantic" | "reports" | "faq";
+type Section = "prelancement" | "concours" | "passerelle" | "documents" | "errors" | "pushes" | "generation" | "aiusage" | "platformapi" | "frenchstudio" | "overview" | "levels" | "courses" | "banners" | "motivation" | "themes" | "freeexercises" | "firstchallenge" | "semantic" | "reports" | "faq";
 const SUBJECT_ICONS = ["backpack","graduation-cap","book-open","pen-line","calculator","flask-conical","globe","brain","layers","target","lightbulb","rocket","trophy","dumbbell"];
 // Champ facultatif rattaché à la leçon : affiché à l'élève dans un encart repliable en fin de leçon.
 const COMPLEMENT_FIELD: FieldDef = {
@@ -779,6 +780,7 @@ export default function App() {
     { id: "banners" as Section, label: "Explorer · À la une", icon: Sparkles },
     { id: "motivation" as Section, label: "Accueil · Examens & citations", icon: Activity },
     { id: "firstchallenge" as Section, label: "Premier défi · Onboarding", icon: Rocket },
+    { id: "prelancement" as Section, label: "Quiz de prélancement", icon: Rocket },
     { id: "reports" as Section, label: "Signalements élèves", icon: Flag },
     { id: "faq" as Section, label: "Centre d’aide · FAQ", icon: CircleHelp },
   ];
@@ -800,6 +802,7 @@ export default function App() {
         <div className="content-wrap">
           {section === "overview" && <><OverviewDashboard onNavigate={setSection} /><ClicsApplication /></>}
 
+          {section === "prelancement" && <Prelancement />}
           {section === "concours" && <ConcoursBlancManager />}
           {section === "documents" && <DocumentLibraryManager />}
           {section === "aiusage" && <AiUsageManager />}

@@ -1,0 +1,52 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KALYNO : teste ton niveau de 3e</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--p:#f5f7fc;--t:#202b45;--l:#dfe5ef;--m:#d6414b;--a:#2457c5;--on:#fff;--ok:#167246;--ko:#b3262f}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--p:#132344;--t:#eef1fb;--l:#28324f;--m:#ef747c;--a:#9db1ff;--on:#101528;--ok:#65d39b;--ko:#ff9299}}
+body{margin:0;background:var(--p) repeating-linear-gradient(transparent 0 31px,var(--l) 31px 32px);color:var(--t);font:17px/32px "DM Sans",system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:32px 18px 64px 44px;border-left:2px solid var(--m);margin-left:max(14px,calc(50% - 310px))}
+main{padding-left:18px;margin-right:0}
+h1,h2{font-family:Georgia,serif;margin:0 0 32px;line-height:32px}h1{font-size:28px}h2{font-size:21px}
+button,input{font:inherit;width:100%;box-sizing:border-box;padding:10px 14px;margin:0 0 12px;border-radius:6px;border:2px solid var(--a);background:var(--p);color:var(--t);text-align:left}
+.go{background:var(--a);color:var(--on);text-align:center;font-weight:700}
+.ok{border-color:var(--ok);color:var(--ok)}.ko{border-color:var(--ko);color:var(--ko)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--m)}[hidden]{display:none}
+</style></head><body><main>
+<h1>KALYNO : ton niveau de 3e en 9 questions</h1>
+<section id="start"><p>Maths, grammaire et orthographe. La correction s’affiche après chaque réponse.</p><button class="go" id="begin">Commencer</button></section>
+<section id="quiz" hidden><p id="num"></p><h2 id="q"></h2><div id="opts"></div><p id="why" aria-live="polite"></p><button class="go" id="next" hidden>Continuer</button></section>
+<section id="end" hidden><h2 id="score"></h2><p>L’application KALYNO arrive bientôt. Laisse ton numéro WhatsApp pour être prévenu.</p>
+<input id="tel" type="tel" inputmode="tel" placeholder="Ton numéro WhatsApp" aria-label="Numéro WhatsApp">
+<p>Ton numéro servira seulement à t’annoncer KALYNO.</p>
+<button class="go" id="send">Préviens-moi</button><p id="msg" aria-live="polite"></p></section>
+</main><script>
+const URL_='https://nscxeuaouowaemlqjagk.supabase.co/rest/v1/kalyno_prelancement';
+const KEY='sb_publishable_PkWTixwM1OedfGURTxVXIQ_JKMUYvCi';
+// [matière, question, [bonne réponse, autres], explication]
+const Q=[
+['Maths','Développe (2x − 3)².',['4x² − 12x + 9','4x² − 9','4x² + 9'],'(a − b)² = a² − 2ab + b².'],
+['Maths','ABC est rectangle en A, AB = 6 cm et AC = 8 cm. Combien mesure BC ?',['10 cm','14 cm','100 cm'],'Pythagore : BC² = 36 + 64 = 100.'],
+['Maths','Résous 3x − 5 = x + 7.',['x = 6','x = 1','x = 3'],'2x = 12, donc x = 6.'],
+['Grammaire','« Le livre dont je t’ai parlé est ici. » Quelle est la nature de « dont » ?',['Pronom relatif','Conjonction de subordination','Préposition'],'« Dont » remplace « le livre » et relie les deux propositions.'],
+['Grammaire','Mets à la voix passive : « Le maître corrige les copies. »',['Les copies sont corrigées par le maître.','Les copies ont été corrigées par le maître.','Le maître est corrigé par les copies.'],'Le temps reste le présent.'],
+['Grammaire','« Il travaille tant qu’il réussira. » La subordonnée exprime :',['la conséquence','le but','la condition'],'« Tant que » signifie ici « tellement que » : la réussite est la conséquence.'],
+['Orthographe','Les efforts que nous avons … ont payé.',['fournis','fourni','fournit'],'Le COD « que » (les efforts) est placé avant : accord.'],
+['Orthographe','Elles se sont … hier soir.',['téléphoné','téléphonées','téléphonés'],'On téléphone à quelqu’un : « se » est COI, pas d’accord.'],
+['Orthographe','… soient les difficultés, continue.',['Quelles que','Quelque','Quels que'],'Devant « être », on écrit « quel que », accordé avec « difficultés ».']];
+const $=id=>document.getElementById(id);
+let i=0,score=0,vid;
+try{vid=localStorage.vid||(localStorage.vid=Date.now()+'-'+Math.random().toString(36).slice(2))}catch(e){vid='anon-'+Math.random().toString(36).slice(2)}
+const src=(new URLSearchParams(location.search).get('utm_source')||'direct').slice(0,40);
+const log=(type,extra)=>fetch(URL_,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({type,source:src,visiteur:vid,...extra})}).then(r=>r.ok).catch(()=>false);
+function show(){const [m,q,o,w]=Q[i];$('num').textContent=m+', question '+(i+1)+' sur '+Q.length;$('q').textContent=q;$('why').textContent='';$('next').hidden=true;$('opts').innerHTML='';
+[...o].sort(()=>Math.random()-.5).forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{const good=t===o[0];if(good)score++;
+[...$('opts').children].forEach(c=>{c.disabled=true;if(c.textContent===o[0])c.className='ok'});if(!good)b.className='ko';
+$('why').textContent=(good?'Juste. ':'Pas tout à fait. ')+w;$('next').hidden=false};$('opts').append(b)})}
+$('begin').onclick=()=>{$('start').hidden=true;$('quiz').hidden=false;log('debut');show()};
+$('next').onclick=()=>{if(++i<Q.length)return show();$('quiz').hidden=true;$('end').hidden=false;$('score').textContent='Tu as '+score+' sur '+Q.length+'.';log('fin',{score})};
+$('send').onclick=async()=>{const t=$('tel').value.replace(/[^\d+]/g,'');if(t.length<8){$('msg').textContent='Entre un numéro d’au moins 8 chiffres.';return}
+$('send').disabled=true;const ok=await log('inscription',{score,whatsapp:t});$('send').disabled=ok;$('msg').textContent=ok?'C’est noté, on te préviendra.':'L’envoi a échoué. Réessaie.'};
+log('visite');
+</script></body></html>

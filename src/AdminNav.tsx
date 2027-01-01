@@ -6,7 +6,7 @@ import { useRetour } from "./retour";
 
 type Item = { id: string; label: string; icon: LucideIcon };
 const GROUPES: [string, string[]][] = [
-  ["Pilotage", ["overview", "reports"]],
+  ["Pilotage", ["overview", "prelancement", "reports"]],
   ["Contenus", ["courses", "themes", "levels", "freeexercises", "concours", "documents"]],
   ["Application élève", ["banners", "motivation", "firstchallenge", "pushes", "faq"]],
   ["IA et technique", ["generation", "aiusage", "errors"]],
