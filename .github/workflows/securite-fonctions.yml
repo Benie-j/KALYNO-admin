@@ -1,0 +1,74 @@
+name: Securite des fonctions IA
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  corriger:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      REF: nscxeuaouowaemlqjagk
+      FONCTIONS: kalyno-gemini kalyno-teach kalyno-generate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Recopier le code en ligne dans le depot
+        run: |
+          for f in $FONCTIONS; do supabase functions download "$f" --project-ref "$REF" --use-api; done
+          git config user.name "kalyno-securite"
+          git config user.email "actions@users.noreply.github.com"
+          git add supabase/functions
+          git diff --cached --quiet || git commit -m "Fonctions IA : copie de la version en ligne"
+      - name: Corriger
+        run: |
+          python3 - <<'PY'
+          import re
+          def lire(n): return open(f"supabase/functions/{n}/index.ts").read()
+          def ecrire(n, s): open(f"supabase/functions/{n}/index.ts", "w").write(s)
+
+          s = lire("kalyno-teach")
+          if "empreintePlan" not in s:
+              s, n = re.subn(r"const ck = `[^\n]*`;", "const ck = await empreintePlan(l);", s)
+              assert n == 1, "cle du cache introuvable"
+              s += '''
+          // Cache du plan vocal : la cle couvre toute la lecon.
+          async function empreintePlan(lecon: unknown): Promise<string> {
+            const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(lecon)));
+            return Array.from(new Uint8Array(h)).join(",");
+          }
+          '''
+              ecrire("kalyno-teach", s)
+
+          for nom in ("kalyno-gemini", "kalyno-generate"):
+              s = lire(nom)
+              if "serveSansFournisseur" in s:
+                  continue
+              assert s.count("Deno.serve(") == 1, nom + " : point d'entree inattendu"
+              s = s.replace("Deno.serve(", "serveSansFournisseur(")
+              s += '''
+          // Les reponses ne nomment jamais le fournisseur d'IA.
+          function serveSansFournisseur(traiter: (req: Request) => Response | Promise<Response>) {
+            return Deno.serve(async (req: Request) => {
+              const res = await traiter(req);
+              if (!res.headers.get("content-type")?.includes("application/json")) return res;
+              const corps = await res.clone().json().catch(() => null);
+              if (!corps || typeof corps !== "object" || !("provider" in corps)) return res;
+              delete corps.provider;
+              const entetes = new Headers(res.headers);
+              entetes.delete("content-length");
+              return new Response(JSON.stringify(corps), { status: res.status, headers: entetes });
+            });
+          }
+          '''
+              ecrire(nom, s)
+          PY
+      - name: Deployer
+        run: |
+          for f in $FONCTIONS; do supabase functions deploy "$f" --project-ref "$REF" --use-api; done
+      - name: Enregistrer
+        run: |
+          git add supabase/functions
+          git diff --cached --quiet || git commit -m "Securite : cache du plan vocal et nom du fournisseur"
+          git push
