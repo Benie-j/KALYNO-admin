@@ -48,7 +48,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+          "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-cx2ygkNHfvYmO5MK4I33MTcD3nAzUi3prpiCzbKaRr0=' 'sha256-O5WqTeC5uBVF8OMIVyU7md7qsrxU8d+E9MdhgFSOeNw='; worker-src 'self' blob:"
         },
         {
           "key": "Referrer-Policy",

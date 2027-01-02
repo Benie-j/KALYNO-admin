@@ -40,3 +40,13 @@ for (const [path, [title, description]] of Object.entries(PAGES)) {
   console.log("pré-rendu", path, html.length);
 }
 await rm(out, { recursive: true, force: true });
+
+// La CSP n'autorise que les scripts intégrés déclarés : la construction échoue si l'un d'eux a changé.
+const { createHash } = await import("node:crypto");
+const csp = await readFile("vercel.json", "utf8");
+for (const page of ["dist/app.html", "dist/index.html", "dist/quiz/index.html"]) {
+  for (const [, code] of (await readFile(page, "utf8")).matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+    const empreinte = createHash("sha256").update(code).digest("base64");
+    if (!csp.includes(`'sha256-${empreinte}'`)) throw new Error(`${page} : ajoute 'sha256-${empreinte}' à la CSP de vercel.json`);
+  }
+}
