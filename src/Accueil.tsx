@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabase";
 import "./accueil.css";
 import Tarifs, { TarifsResume } from "./Tarifs";
 import TarifsClasses from "./TarifsClasses";
+import faqPublique from "./faqPublique.json";
 
 const SCREENS = [
   { n: "explorer", t: "Cours", d: "Reprends là où tu t'es arrêté.", p: ["Tes matières, leçon par leçon", "Ta progression dans chaque matière", "Un bouton pour continuer ta leçon"] },
@@ -43,16 +44,8 @@ export default function Accueil() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setConnected(Boolean(data.session)));
   }, []);
-  const [learners, setLearners] = useState(0);
-  useEffect(() => { supabase.rpc("learner_count").then(({ data }) => setLearners(Number(data) || 0)); }, []);
-  // Questions gérées dans l'administration : la page Aide sert au site comme à l'application.
-  const [faq, setFaq] = useState<{ category: string; question: string; answer: string }[]>(
-    () => (globalThis as { __FAQ__?: { category: string; question: string; answer: string }[] }).__FAQ__ ?? []);
-  useEffect(() => {
-    if (window.location.pathname.replace(/\/+$/, "") !== "/aide") return;
-    supabase.from("faq_items").select("category,question,answer").order("order_index").order("question")
-      .then(({ data }) => { if (data) setFaq(data); });
-  }, []);
+  // Aucune lecture de la base sans compte : la FAQ publique est un fichier du site.
+  const faq: { category: string; question: string; answer: string }[] = faqPublique;
   const [menu, setMenu] = useState(false);
   const page = window.location.pathname.replace(/\/+$/, "") || "/";
   const on = (...pages: string[]) => pages.includes(page);
@@ -78,7 +71,6 @@ export default function Accueil() {
               <a className="acc-btn line" href="/fonctionnalites">Voir comment ça marche</a>
             </div>
             <BoutonApp />
-            {learners > 0 && <p className="acc-nb"><strong>+{learners.toLocaleString("fr-FR")}</strong> apprenants</p>}
           </div>
           <Shot n="progression" alt="Ma progression dans KALYNO : taux de rétention et préparation à l'examen" tete />
         </section>}

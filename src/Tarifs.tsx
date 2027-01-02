@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
-import { supabase } from "./lib/supabase";
 import Durees from "./Durees";
 
 type Plan = { code: string; name: string; price_fcfa: number; duration_days: number; generations_per_month: number; text_ai_per_month: number };
-// Les formules inactives ne sont pas lisibles publiquement : valeurs de repli, remplacées par la base dès qu'elles sont actives.
 const BASE: Plan[] = [
   { code: "concours_decouverte", name: "KALYNO Découverte", price_fcfa: 0, duration_days: 30, generations_per_month: 5, text_ai_per_month: 25 },
   { code: "concours_access", name: "KALYNO Access", price_fcfa: 4000, duration_days: 30, generations_per_month: 60, text_ai_per_month: 300 },
@@ -11,16 +9,9 @@ const BASE: Plan[] = [
 ];
 const fcfa = (n: number) => `${n.toLocaleString("fr-FR")} F`;
 
+// Prix écrits dans le site : à mettre à jour ici quand une formule change dans la base.
 function usePlans() {
-  const [live, setLive] = useState<Plan[] | null>(() => (globalThis as { __PLANS__?: Plan[] }).__PLANS__ ?? null);
-  useEffect(() => {
-    supabase.from("billing_plans").select("code,name,price_fcfa,duration_days,generations_per_month,text_ai_per_month").eq("is_active", true)
-      .then(({ data }) => { if (data) setLive(data); });
-  }, []);
-  return BASE.map(b => {
-    const found = live?.find(p => p.code === b.code);
-    return { ...(found ?? b), available: b.price_fcfa === 0 || Boolean(found) };
-  });
+  return BASE.map(b => ({ ...b, available: true }));
 }
 
 /** Version courte pour l'accueil : trois cartes et un lien vers la page Tarifs. */

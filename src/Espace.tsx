@@ -153,7 +153,7 @@ export default function Espace() {
           <h3>Mon compte</h3>
           <p>{session.user.email}</p>
           {nickname !== null && <form onSubmit={saveNickname}>
-            <label>Mon pseudo<input required maxLength={30} value={nickname} onChange={e => setNickname(e.target.value)} /></label>
+            <label>Mon pseudo<input required minLength={2} maxLength={16} value={nickname} onChange={e => setNickname(e.target.value)} /></label>
             <button>Enregistrer</button>
           </form>}
         </section>
